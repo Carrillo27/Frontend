@@ -219,6 +219,11 @@ export class HistorialVentasDiseno implements OnInit {
       return;
     }
     const moneda = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
+    const porcentaje = new Intl.NumberFormat('es-MX', {
+      style: 'percent',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
     const escapar = (valor: unknown) =>
       String(valor ?? '').replace(/[&<>"']/g, (caracter) => ({
         '&': '&amp;',
@@ -227,18 +232,49 @@ export class HistorialVentasDiseno implements OnInit {
         '"': '&quot;',
         "'": '&#39;',
       })[caracter] || caracter);
+    const usuario = this.auth.usuario();
+    const nombreUsuario = usuario
+      ? `${usuario.nombres} ${usuario.apellidoPaterno}`.trim() || usuario.username
+      : 'Usuario General';
+    const generado = new Intl.DateTimeFormat('es-MX', {
+      dateStyle: 'short',
+      timeStyle: 'short',
+    }).format(new Date());
     const filas = this.resultados().length
       ? this.resultados()
           .map(
-            (venta) => `<tr><td>#${venta.id}</td><td>${escapar(this.fechaVisible(venta.fecha))} ${escapar(venta.hora)}</td><td>${escapar(venta.usuario)}</td><td>${escapar(venta.metodo)}</td><td>${escapar(venta.estado)}</td><td>${moneda.format(venta.total)}</td></tr>`,
+            (venta) => {
+              const comentario =
+                venta.estado === 'Cobrado' ? 'Venta cobrada' : `Venta ${venta.estado.toLowerCase()}`;
+              return `<tr><td>${escapar(this.fechaVisible(venta.fecha))}</td><td>${escapar(venta.hora)}</td><td>#${venta.id}</td><td>${escapar(comentario)}</td><td>${escapar(venta.metodo)}</td><td>${escapar(venta.usuario)}</td><td class="monetario">${moneda.format(venta.total)}</td></tr>`;
+            },
           )
           .join('')
-      : '<tr><td colspan="6">No hay ventas en el periodo seleccionado.</td></tr>';
+      : '<tr><td colspan="7">No hay ventas en el periodo seleccionado.</td></tr>';
     const productos = this.productosMasVendidos();
     const graficaProductos = this.graficaBarrasSvg(productos, escapar);
-    ventana.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Reporte de ventas</title><style>
-      body{font-family:Arial,sans-serif;color:#214d4b;margin:32px}h1{margin-bottom:4px}h2{margin:0 0 6px}p{color:#58716f}.resumen{display:flex;gap:28px;margin:24px 0;padding:16px;background:#edf4ef;border-radius:8px}.resumen strong{display:block;font-size:20px;margin-top:5px}.grafica{margin:24px 0;padding:16px;border:1px solid #dbe5df;border-radius:8px;break-inside:avoid}.grafica p{margin:0 0 14px;font-size:12px}.grafica-barras{display:block;width:100%;height:auto;min-height:250px}.grafica-barras .eje{stroke:#b8cbc2;stroke-width:1}.grafica-barras .barra{fill:#30735f}.grafica-barras .barra.sin-datos{fill:#cbd9d2}.grafica-barras text{font-family:Arial,sans-serif;fill:#36594d;font-size:11px}.grafica-barras .valor{font-weight:bold;fill:#30735f}table{width:100%;border-collapse:collapse;font-size:12px}th{background:#edf4ef;text-align:left}th,td{padding:9px;border:1px solid #dbe5df}footer{margin-top:24px;color:#58716f;font-size:11px}@media print{button{display:none}}
-    </style></head><body><h1>Reporte de ventas</h1><p>Periodo: ${escapar(this.fechaVisible(this.inicio))} al ${escapar(this.fechaVisible(this.fin))}</p><div class="resumen"><div>Ingreso total<strong>${moneda.format(this.ingreso)}</strong></div><div>Tickets cobrados<strong>${this.cobradas}</strong></div><div>Ticket promedio<strong>${moneda.format(this.promedio)}</strong></div></div><section class="grafica"><h2>5 productos más vendidos</h2><p>Unidades vendidas en el periodo seleccionado.</p>${graficaProductos}</section><table><thead><tr><th>ID venta</th><th>Fecha / hora</th><th>Cobró</th><th>Método</th><th>Estado</th><th>Total</th></tr></thead><tbody>${filas}</tbody></table><footer>Generado desde Papelería Sol</footer></body></html>`);
+    const totalUnidades = productos.reduce((total, producto) => total + Number(producto.cantidad || 0), 0);
+    const filasProductos = productos.length
+      ? productos
+          .map((producto, indice) => {
+            const importeApi = (producto as ProductoReporteApi & { importe?: number; total?: number }).importe ??
+              (producto as ProductoReporteApi & { importe?: number; total?: number }).total;
+            const importeLocal = this.resultados()
+              .flatMap((venta) => venta.items)
+              .filter((item) => item.descripcion === producto.nombre)
+              .reduce((total, item) => total + Number(item.importe || 0), 0);
+            const tieneImporte = importeApi !== undefined && importeApi !== null;
+            const importe = tieneImporte ? Number(importeApi) : importeLocal;
+            const textoImporte = tieneImporte || importeLocal > 0 ? moneda.format(importe) : '—';
+            const participacion = totalUnidades ? Number(producto.cantidad || 0) / totalUnidades : 0;
+            return `<tr><td>${indice + 1}</td><td>${escapar(producto.nombre)}</td><td class="numerico">${producto.cantidad}</td><td class="monetario">${textoImporte}</td><td class="numerico">${porcentaje.format(participacion)}</td></tr>`;
+          })
+          .join('')
+      : '<tr><td colspan="5">No hay productos vendidos en el periodo seleccionado.</td></tr>';
+    const participacionTop = totalUnidades ? porcentaje.format(1) : porcentaje.format(0);
+    ventana.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Reporte de movimientos de caja</title><style>
+      @page{size:letter;margin:12mm}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#1f302b;font-family:Arial,Helvetica,sans-serif;font-size:10px}.hoja{position:relative;min-height:245mm;padding-bottom:14mm;break-after:page}.hoja:last-child{break-after:auto}.encabezado{display:grid;grid-template-columns:1fr 1.6fr 1fr;align-items:start;border-top:1px solid #8d9791;border-bottom:1px solid #8d9791;padding:7px 0 6px}.marca{font-size:12px;font-weight:700;letter-spacing:.03em}.titulo-header{text-align:center;font-weight:700;font-size:11px}.periodo{text-align:right;font-size:9px}.meta{display:flex;justify-content:space-between;border-bottom:1px solid #b8beb9;padding:6px 0;font-size:9px}.meta strong{font-weight:700}.subtitulo{font-weight:700;font-size:12px;margin:13px 0 6px;border-bottom:1px solid #b8beb9;padding-bottom:5px}p{margin:4px 0;color:#384c45;line-height:1.35}.descripcion{font-size:9px;margin:8px 0 12px}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8.5px}th{background:#0d5c9e;color:#fff;font-weight:700;text-align:left;padding:4px 5px;border:1px solid #0d5c9e}td{padding:4px 5px;border-bottom:1px solid #d6dcd7;vertical-align:top;overflow-wrap:anywhere}tbody tr:nth-child(even){background:#f3f5f3}.monetario{text-align:right;white-space:nowrap}.numerico{text-align:right;white-space:nowrap}.ventas th:nth-child(1){width:11%}.ventas th:nth-child(2){width:8%}.ventas th:nth-child(3){width:11%}.ventas th:nth-child(4){width:27%}.ventas th:nth-child(5){width:12%}.ventas th:nth-child(6){width:16%}.ventas th:nth-child(7){width:15%}.grafica{border:1px solid #cbd5cf;padding:8px 10px;margin:10px 0 12px;break-inside:avoid}.grafica h2{font-size:12px;margin:0 0 3px}.grafica p{font-size:9px;margin:0 0 5px}.grafica-barras{display:block;width:100%;height:auto;min-height:180px}.grafica-barras .eje{stroke:#c9d3cd;stroke-width:1}.grafica-barras .barra{fill:#0b6b2a}.grafica-barras .barra.sin-datos{fill:#bdc9c1}.grafica-barras text{font-family:Arial,sans-serif;fill:#36594d;font-size:10px}.grafica-barras .valor{font-weight:bold;fill:#0b6b2a}.productos th:nth-child(1){width:8%}.productos th:nth-child(2){width:42%}.productos th:nth-child(3){width:16%}.productos th:nth-child(4){width:19%}.productos th:nth-child(5){width:15%}.conclusiones{margin-top:12px;border-top:1px solid #8d9791;padding-top:8px;font-size:9px}.total-general{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #1f302b;border-bottom:1px solid #1f302b;margin-top:14px;padding:7px 0;font-size:11px;font-weight:700}.total-general strong{font-size:14px}.pie-pagina{position:absolute;bottom:0;left:0;right:0;border-top:1px solid #8d9791;padding-top:4px;display:flex;justify-content:space-between;color:#51645c;font-size:8px}.pagina:after{content:'Página ' counter(page) ' / ' counter(pages)}@media print{button{display:none}}
+    </style></head><body><section class="hoja"><header class="encabezado"><div class="marca">PAPELERÍA SOL</div><div class="titulo-header">Reporte de movimientos de caja</div><div class="periodo"><strong>Periodo:</strong> ${escapar(this.fechaVisible(this.inicio))} - ${escapar(this.fechaVisible(this.fin))}</div></header><div class="meta"><span><strong>Usuario:</strong> ${escapar(nombreUsuario)}</span><span><strong>Generado:</strong> ${escapar(generado)}</span></div><h2 class="subtitulo">Todas las ventas del periodo</h2><table class="ventas"><thead><tr><th>Fecha</th><th>Hora</th><th>ID venta</th><th>Comentario</th><th>Método</th><th>Usuario</th><th>Total</th></tr></thead><tbody>${filas}</tbody></table><div class="total-general"><span>Total general</span><strong>${moneda.format(this.ingreso)}</strong></div><footer class="pie-pagina"><span>Generado desde Papelería Sol</span><span class="pagina"></span></footer></section><section class="hoja"><header class="encabezado"><div class="marca">PAPELERÍA SOL</div><div class="titulo-header">Análisis de productos más vendidos</div><div class="periodo"><strong>Periodo:</strong> ${escapar(this.fechaVisible(this.inicio))} - ${escapar(this.fechaVisible(this.fin))}</div></header><div class="meta"><span><strong>Usuario:</strong> ${escapar(nombreUsuario)}</span><span><strong>Generado:</strong> ${escapar(generado)}</span></div><p class="descripcion">Durante el periodo del ${escapar(this.fechaVisible(this.inicio))} al ${escapar(this.fechaVisible(this.fin))} se muestran los 10 productos con mayor número de unidades vendidas, ordenados de mayor a menor.</p><section class="grafica"><h2>Unidades vendidas por producto</h2><p>Los productos se ordenan por cantidad de unidades vendidas.</p>${graficaProductos}</section><table class="productos"><thead><tr><th>No.</th><th>Producto</th><th>Unidades</th><th>Importe</th><th>Participación</th></tr></thead><tbody>${filasProductos}</tbody></table><div class="conclusiones"><strong>Conclusión:</strong><p>Los productos mostrados concentran el ${participacionTop} de las unidades registradas entre los productos incluidos en este análisis.</p></div><footer class="pie-pagina"><span>Generado desde Papelería Sol</span><span class="pagina"></span></footer></section></body></html>`);
     ventana.document.close();
     ventana.focus();
     ventana.print();
@@ -251,7 +287,7 @@ export class HistorialVentasDiseno implements OnInit {
 
   /** Usa el ranking del backend cuando hay sesión real y la muestra en demostración. */
   private productosMasVendidos() {
-    if (this.real && this.productosReporte().length) return this.productosReporte();
+    if (this.real && this.productosReporte().length) return this.productosReporte().slice(0, 10);
     const acumulado = new Map<string, number>();
     for (const venta of this.resultados()) {
       for (const item of venta.items) {
@@ -260,9 +296,11 @@ export class HistorialVentasDiseno implements OnInit {
     }
     const ordenados = [...acumulado.entries()]
       .sort((a, b) => b[1] - a[1])
-      .slice(0, 5)
+      .slice(0, 10)
       .map(([nombre, cantidad]) => ({ nombre, cantidad }));
-    return Array.from({ length: 5 }, (_, indice) => ordenados[indice] || { nombre: 'Sin datos', cantidad: 0 });
+    return ordenados.length
+      ? ordenados
+      : [{ nombre: 'Sin datos', cantidad: 0 }];
   }
 
   private graficaBarrasSvg(
@@ -296,7 +334,7 @@ export class HistorialVentasDiseno implements OnInit {
         return `<g><title>${escapar(producto.nombre)}: ${valor}</title><rect class="barra${producto.cantidad ? '' : ' sin-datos'}" x="${x}" y="${y}" width="${anchoBarra}" height="${altoBarra}" rx="5" /><text class="valor" x="${x + anchoBarra / 2}" y="${y - 7}" text-anchor="middle">${valor}</text><text x="${x + anchoBarra / 2}" y="${alto - 29}" text-anchor="middle" transform="rotate(-25 ${x + anchoBarra / 2} ${alto - 29})">${etiqueta}</text></g>`;
       })
       .join('');
-    return `<svg class="grafica-barras" viewBox="0 0 ${ancho} ${alto}" role="img" aria-label="Gráfica de barras de los cinco productos más vendidos">${lineas}${barras}</svg>`;
+    return `<svg class="grafica-barras" viewBox="0 0 ${ancho} ${alto}" role="img" aria-label="Gráfica de barras de los diez productos más vendidos">${lineas}${barras}</svg>`;
   }
   totalPaginas() {
     return Math.max(1, Math.ceil(this.resultados().length / this.tamanioPagina));
