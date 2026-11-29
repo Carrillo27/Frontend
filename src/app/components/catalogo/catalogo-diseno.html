@@ -65,7 +65,7 @@
                 <button
                   type="button"
                   class="boton-eliminar"
-                  (click)="eliminar(row)"
+                  (click)="solicitarEliminar(confirmacionEliminar, row)"
                   [attr.aria-label]="'Eliminar ' + (row.fila['empresa'] ?? row.fila['nombre'] ?? row.fila['username'] ?? 'registro')"
                   title="Eliminar"
                 >
@@ -104,6 +104,27 @@
     <p role="status" class="local-message">{{ message() }}</p>
   }
 </section>
+<app-modal
+  #confirmacionEliminar
+  titulo="Confirmar eliminación"
+  [bloqueado]="eliminando()"
+>
+  @if (pendienteEliminar(); as registro) {
+    <p>
+      ¿Deseas eliminar
+      <strong>{{ registro.fila['empresa'] ?? registro.fila['nombre'] ?? registro.fila['username'] ?? 'este registro' }}</strong>?
+    </p>
+    <p class="muted">El registro dejará de aparecer en el catálogo.</p>
+    <div class="form-actions">
+      <button type="button" class="boton boton-contorno" (click)="confirmacionEliminar.cerrar()" [disabled]="eliminando()">
+        Cancelar
+      </button>
+      <button type="button" class="boton boton-eliminar" (click)="eliminarConfirmado(confirmacionEliminar)" [disabled]="eliminando()">
+        {{ eliminando() ? 'Eliminando…' : 'Eliminar' }}
+      </button>
+    </div>
+  }
+</app-modal>
 <app-modal
   #editor
   [titulo]="!editing ? config().modal : 'Editar ' + config().panel"

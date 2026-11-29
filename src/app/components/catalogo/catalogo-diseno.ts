@@ -20,9 +20,11 @@ export class CatalogoDiseno implements OnInit {
   rows = signal<Registro[]>([]);
   cargando = signal(false);
   guardando = signal(false);
+  eliminando = signal(false);
   error = signal('');
   errorFormulario = signal('');
   message = signal('');
+  pendienteEliminar = signal<Registro | null>(null);
   query = '';
   filter = '';
   pagina = signal(1);
@@ -204,22 +206,34 @@ export class CatalogoDiseno implements OnInit {
     }
   }
 
-  async eliminar(registro: Registro) {
-    const nombre = registro.fila['empresa'] ?? registro.fila['nombre'] ?? registro.fila['username'] ?? 'este registro';
-    if (!confirm(`¿Eliminar ${nombre}?`)) return;
+  solicitarEliminar(modal: Modal, registro: Registro) {
+    this.pendienteEliminar.set(registro);
     this.message.set('');
     this.error.set('');
+    modal.abrir();
+  }
+
+  async eliminarConfirmado(modal: Modal) {
+    const registro = this.pendienteEliminar();
+    if (!registro || this.eliminando()) return;
+    this.message.set('');
+    this.error.set('');
+    this.eliminando.set(true);
     try {
       if (this.conexion?.estado) {
-        // El backend actual no borra físicamente catálogos: se marca como inactivo.
+        // La baja es lógica para conservar ventas, compras e historial relacionados.
         await this.conexion.estado(registro, false);
       } else if (this.conexion && !this.auth.demo()) {
         throw new Error('El backend todavía no permite eliminar este tipo de registro.');
       }
       this.rows.update((rows) => rows.filter((row) => row.id !== registro.id));
       this.message.set('Registro eliminado.');
+      this.pendienteEliminar.set(null);
+      modal.cerrar(true);
     } catch (e) {
       this.error.set(mensajeError(e));
+    } finally {
+      this.eliminando.set(false);
     }
   }
 }
