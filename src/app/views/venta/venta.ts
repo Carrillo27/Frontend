@@ -9,6 +9,8 @@ interface Equipo {
   idEquipo: number;
   numeroEquipo: number;
   estadoActual: string;
+  tarifaPorHora?: number;
+  tiempoUsoMinutos?: number;
 }
 @Component({
   imports: [CurrencyPipe, FormsModule, Modal],
@@ -20,6 +22,7 @@ export class Venta implements OnDestroy {
   auth = inject(Auth);
   ticket = inject(Ticket);
   modal = viewChild.required<Modal>('cobro');
+  rentaModal = viewChild.required<Modal>('renta');
   busqueda = '';
   recibido: number | null = null;
   resultados = signal<Producto[]>([]);
@@ -31,6 +34,12 @@ export class Venta implements OnDestroy {
   /** Equipos de la sucursal para mostrar disponibilidad y estado en Caja. */
   equipos = signal<Equipo[]>([]);
   equipoSeleccionado = signal<number | null>(null);
+  rentaEquipo = signal<Equipo | null>(null);
+  rentaAccion = signal<'ocupar' | 'ampliar'>('ocupar');
+  rentaMinutos = 60;
+  private rentasLocales = signal<Record<number, { inicio: number; minutos: number }>>({});
+  readonly tiemposRenta = [30, 60, 90, 120, 180];
+  readonly tarifaRentaPredeterminada = 20;
   readonly fechaActual = new Intl.DateTimeFormat('es-MX', {
     day: 'numeric',
     month: 'long',
@@ -76,7 +85,84 @@ export class Venta implements OnDestroy {
     }
   }
   seleccionarEquipo(equipo: Equipo) {
-    if (equipo.estadoActual !== 'Sin servicio') this.equipoSeleccionado.set(equipo.numeroEquipo);
+    if (equipo.estadoActual === 'Sin servicio') return;
+    this.equipoSeleccionado.set(equipo.numeroEquipo);
+    this.rentaEquipo.set(equipo);
+    this.rentaAccion.set(equipo.estadoActual === 'En uso' ? 'ampliar' : 'ocupar');
+    this.rentaMinutos = 60;
+    this.rentaModal().abrir();
+  }
+  tarifaEquipo(equipo: Equipo | null) {
+    return equipo?.tarifaPorHora && equipo.tarifaPorHora > 0
+      ? equipo.tarifaPorHora
+      : this.tarifaRentaPredeterminada;
+  }
+  costoRenta() {
+    return Math.round((this.tarifaEquipo(this.rentaEquipo()) * this.rentaMinutos) / 60 * 100) / 100;
+  }
+  tiempoUso(equipo: Equipo) {
+    const local = this.rentasLocales()[equipo.idEquipo];
+    if (local) return Math.max(0, Math.floor((Date.now() - local.inicio) / 60000));
+    return Number(equipo.tiempoUsoMinutos || 0);
+  }
+  tiempoUsoTexto(equipo: Equipo) {
+    const minutos = this.tiempoUso(equipo);
+    if (!minutos) return 'Tiempo activo';
+    return `En uso · ${String(Math.floor(minutos / 60)).padStart(2, '0')}:${String(minutos % 60).padStart(2, '0')} h`;
+  }
+  equiposPorEstado(estado: string) {
+    return this.equipos().filter((equipo) => equipo.estadoActual === estado).length;
+  }
+  confirmarRenta() {
+    const equipo = this.rentaEquipo();
+    if (!equipo || this.rentaMinutos < 30) return;
+    const costo = this.costoRenta();
+    this.equipos.update((equipos) =>
+      equipos.map((item) =>
+        item.idEquipo === equipo.idEquipo ? { ...item, estadoActual: 'En uso' } : item,
+      ),
+    );
+    this.rentasLocales.update((rentas) => ({
+      ...rentas,
+      [equipo.idEquipo]: {
+        inicio: Date.now(),
+        minutos: (rentas[equipo.idEquipo]?.minutos || 0) + this.rentaMinutos,
+      },
+    }));
+    if (this.auth.demo()) this.agregarRentaDemo(equipo, costo);
+    this.rentaModal().cerrar(true);
+  }
+  terminarRenta() {
+    const equipo = this.rentaEquipo();
+    if (!equipo || !confirm(`¿Terminar la sesión de PC ${equipo.numeroEquipo}?`)) return;
+    this.equipos.update((equipos) =>
+      equipos.map((item) =>
+        item.idEquipo === equipo.idEquipo ? { ...item, estadoActual: 'Disponible' } : item,
+      ),
+    );
+    this.rentasLocales.update((rentas) => {
+      const copia = { ...rentas };
+      delete copia[equipo.idEquipo];
+      return copia;
+    });
+    this.rentaModal().cerrar(true);
+  }
+  private agregarRentaDemo(equipo: Equipo, costo: number) {
+    const producto: Producto = {
+      idProducto: 900000 + equipo.idEquipo * 100 + this.rentaMinutos,
+      codigoBarras: `RENTA-PC-${equipo.numeroEquipo}-${this.rentaMinutos}`,
+      nombre: `Renta PC ${equipo.numeroEquipo} · ${this.rentaMinutos} min`,
+      categoria: 'Renta',
+      precioCompra: 0,
+      precioVenta: costo,
+      stockActual: 99,
+      stockMinimo: 0,
+    };
+    try {
+      this.ticket.agregar(producto);
+    } catch {
+      // El ticket es independiente de la sesión visual del equipo.
+    }
   }
   cambiarTicket(posicion: number) {
     this.ticket.seleccionar(posicion);

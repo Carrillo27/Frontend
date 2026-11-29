@@ -22,7 +22,7 @@
 <div class="distribucion-caja">
   <aside class="panel panel-equipo">
     <h2>Equipo</h2>
-    <p class="descripcion-panel">4 disponibles · 3 en uso · 1 sin servicio</p>
+    <p class="descripcion-panel">{{ equiposPorEstado('Disponible') }} disponibles · {{ equiposPorEstado('En uso') }} en uso · {{ equiposPorEstado('Sin servicio') }} sin servicio</p>
     <div class="leyenda-equipos" aria-label="Estados de equipos">
       <span><i class="punto-estado libre"></i>Libre</span>
       <span><i class="punto-estado en-uso"></i>En uso</span>
@@ -39,10 +39,11 @@
           [attr.aria-pressed]="equipoSeleccionado() === e.numeroEquipo"
           [disabled]="e.estadoActual === 'Sin servicio'"
           (click)="seleccionarEquipo(e)"
+          [attr.aria-label]="(e.estadoActual === 'En uso' ? 'Administrar ' : 'Ocupar ') + 'PC ' + e.numeroEquipo"
         >
           <span class="equipo-nombre"><i class="monitor" aria-hidden="true"></i>PC {{ e.numeroEquipo.toString().padStart(2, '0') }}</span>
           <span>{{ e.estadoActual === 'En uso' ? 'En uso' : e.estadoActual === 'Sin servicio' ? 'Sin servicio' : 'Disponible' }}</span>
-          <small>{{ e.estadoActual === 'En uso' ? 'En uso · 00:32 h' : e.estadoActual === 'Sin servicio' ? 'Fuera de línea' : 'Sin sesión' }}</small>
+          <small>{{ e.estadoActual === 'En uso' ? tiempoUsoTexto(e) : e.estadoActual === 'Sin servicio' ? 'Fuera de línea' : 'Sin sesión · pulsa para ocupar' }}</small>
         </button>
       }
     </div>
@@ -50,13 +51,6 @@
       <p class="nota-panel">
         No hay equipos encendidos. Se activan desde Administración, en Equipos de cómputo.
       </p>
-    }
-    @if (equipoSeleccionado(); as numeroEquipo) {
-      <div class="renta-seleccionada">
-        <strong>PC {{ numeroEquipo.toString().padStart(2, '0') }} seleccionado</strong>
-        <small>En uso · 01:00 h</small>
-        <button type="button" class="boton agregar-renta">Agregar renta · $20.00</button>
-      </div>
     }
   </aside>
   <section class="panel panel-ticket">
@@ -211,6 +205,44 @@
   </aside>
 </div>
 </div>
+<app-modal #renta [titulo]="rentaAccion() === 'ocupar' ? 'Ocupar equipo' : 'Administrar sesión'">
+  @if (rentaEquipo(); as equipo) {
+    <div class="renta-modal-info">
+      <strong>PC {{ equipo.numeroEquipo.toString().padStart(2, '0') }}</strong>
+      <span>Tarifa: {{ tarifaEquipo(equipo) | currency: 'MXN' : 'symbol-narrow' }} por hora</span>
+    </div>
+    @if (rentaAccion() === 'ocupar') {
+      <p>Selecciona el tiempo inicial de uso. El costo se calcula automáticamente.</p>
+      <label class="campo">Tiempo inicial
+        <select name="tiempoInicial" [(ngModel)]="rentaMinutos">
+          @for (minutos of tiemposRenta; track minutos) {
+            <option [ngValue]="minutos">{{ minutos < 60 ? minutos + ' minutos' : minutos / 60 + ' hora(s)' }}</option>
+          }
+        </select>
+      </label>
+      <div class="renta-costo"><span>Costo estimado</span><strong>{{ costoRenta() | currency: 'MXN' : 'symbol-narrow' }}</strong></div>
+      <p class="renta-nota">La sesión quedará marcada como “En uso”.</p>
+      <div class="acciones">
+        <button type="button" class="boton boton-contorno" (click)="rentaModal().cerrar()">Cancelar</button>
+        <button type="button" class="boton" (click)="confirmarRenta()">Ocupar equipo</button>
+      </div>
+    } @else {
+      <p>La PC está ocupada. Puedes ampliar el tiempo o terminar la sesión.</p>
+      <label class="campo">Tiempo adicional
+        <select name="tiempoAdicional" [(ngModel)]="rentaMinutos">
+          @for (minutos of tiemposRenta; track minutos) {
+            <option [ngValue]="minutos">{{ minutos < 60 ? minutos + ' minutos' : minutos / 60 + ' hora(s)' }}</option>
+          }
+        </select>
+      </label>
+      <div class="renta-costo"><span>Costo adicional</span><strong>{{ costoRenta() | currency: 'MXN' : 'symbol-narrow' }}</strong></div>
+      <div class="acciones acciones-renta">
+        <button type="button" class="boton boton-contorno boton-terminar" (click)="terminarRenta()">Terminar sesión</button>
+        <button type="button" class="boton" (click)="confirmarRenta()">Agregar tiempo</button>
+      </div>
+    }
+  }
+</app-modal>
 <app-modal #cobro titulo="Cobrar venta" [bloqueado]="ocupado()"
   ><form (ngSubmit)="cobrar()">
     <p>
