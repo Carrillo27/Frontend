@@ -33,6 +33,7 @@ interface VentaApi {
 interface ProductoReporteApi {
   nombre: string;
   cantidad: number;
+  importe?: number;
 }
 interface ResumenReporteApi {
   ingresoTotal: number;

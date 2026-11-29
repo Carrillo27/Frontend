@@ -9,9 +9,19 @@ interface Equipo {
   idEquipo: number;
   numeroEquipo: number;
   estadoActual: string;
+  idRenta?: number;
   tarifaPorHora?: number;
   tiempoUsoMinutos?: number;
   tiempoRestanteMinutos?: number;
+}
+interface ServicioRenta {
+  idServicio: number;
+  tipoServicio: string;
+  color?: string;
+  tamano?: string;
+  dobleCara?: boolean;
+  precioVigente: number;
+  activo?: boolean;
 }
 @Component({
   imports: [CurrencyPipe, FormsModule, Modal],
@@ -34,15 +44,16 @@ export class Venta implements OnDestroy {
   recibo = signal<Resultado | null>(null);
   /** Equipos de la sucursal para mostrar disponibilidad y estado en Caja. */
   equipos = signal<Equipo[]>([]);
+  rentaServicios = signal<ServicioRenta[]>([]);
   equipoSeleccionado = signal<number | null>(null);
   rentaEquipo = signal<Equipo | null>(null);
   rentaAccion = signal<'ocupar' | 'ampliar'>('ocupar');
+  rentaServicioId: number | null = null;
   rentaMinutos = 60;
   private rentasLocales = signal<Record<number, { inicio: number; minutos: number }>>({});
   private reloj = signal(Date.now());
   private relojInterval?: ReturnType<typeof setInterval>;
   readonly tiemposRenta = [30, 60, 90, 120, 180];
-  readonly tarifaRentaPredeterminada = 20;
   readonly fechaActual = new Intl.DateTimeFormat('es-MX', {
     day: 'numeric',
     month: 'long',
@@ -51,38 +62,56 @@ export class Venta implements OnDestroy {
   constructor() {
     this.relojInterval = setInterval(() => this.reloj.set(Date.now()), 60_000);
     void this.cargarEquipos();
+    void this.cargarServiciosRenta();
+  }
+
+  private async cargarServiciosRenta() {
+    if (this.auth.demo()) {
+      this.rentaServicios.set([
+        { idServicio: 1, tipoServicio: 'Renta de cómputo', tamano: 'Por hora', precioVigente: 20, activo: true },
+      ]);
+      this.rentaServicioId = 1;
+      return;
+    }
+    try {
+      const lista = await this.api.get<ServicioRenta[]>('servicios');
+      const activos = lista.filter((servicio) => servicio.activo !== false && Number(servicio.precioVigente) > 0);
+      this.rentaServicios.set(activos);
+      this.rentaServicioId = activos[0]?.idServicio ?? null;
+      if (!activos.length) this.error.set('No hay un servicio activo para calcular la tarifa de cómputo.');
+    } catch (e) {
+      this.error.set(mensajeError(e));
+    }
   }
   private async cargarEquipos() {
     if (this.auth.demo()) {
       this.equipos.set([
         { idEquipo: 1, numeroEquipo: 1, estadoActual: 'Disponible' },
-        { idEquipo: 2, numeroEquipo: 2, estadoActual: 'En uso' },
-        { idEquipo: 3, numeroEquipo: 3, estadoActual: 'En uso' },
+        { idEquipo: 2, numeroEquipo: 2, estadoActual: 'Disponible' },
+        { idEquipo: 3, numeroEquipo: 3, estadoActual: 'Disponible' },
         { idEquipo: 4, numeroEquipo: 4, estadoActual: 'Disponible' },
         { idEquipo: 5, numeroEquipo: 5, estadoActual: 'Disponible' },
-        { idEquipo: 6, numeroEquipo: 6, estadoActual: 'En uso' },
+        { idEquipo: 6, numeroEquipo: 6, estadoActual: 'Disponible' },
         { idEquipo: 7, numeroEquipo: 7, estadoActual: 'Disponible' },
         { idEquipo: 8, numeroEquipo: 8, estadoActual: 'Sin servicio' },
       ]);
-      this.equipoSeleccionado.set(3);
+      this.equipoSeleccionado.set(1);
       if (!this.ticket.lineas().length) {
         const muestra: Producto[] = [
-          { idProducto: 901, codigoBarras: 'RENTA-PC03', nombre: 'Renta de cómputo · PC 03', categoria: 'Renta', precioCompra: 0, precioVenta: 20, stockActual: 99, stockMinimo: 0 },
           { idProducto: 902, codigoBarras: 'IMP-BN', nombre: 'Impresión blanco y negro', categoria: 'Servicio', precioCompra: 0, precioVenta: 2, stockActual: 99, stockMinimo: 0 },
           { idProducto: 903, codigoBarras: 'IMP-COLOR', nombre: 'Impresión a color', categoria: 'Servicio', precioCompra: 0, precioVenta: 8, stockActual: 99, stockMinimo: 0 },
           { idProducto: 904, codigoBarras: 'AGUA-600', nombre: 'Agua embotellada', categoria: 'Producto', precioCompra: 0, precioVenta: 12, stockActual: 99, stockMinimo: 0 },
         ];
-        this.ticket.agregar(muestra[0]);
-        for (let i = 0; i < 5; i++) this.ticket.agregar(muestra[1]);
-        for (let i = 0; i < 2; i++) this.ticket.agregar(muestra[2]);
-        this.ticket.agregar(muestra[3]);
+        for (let i = 0; i < 5; i++) this.ticket.agregar(muestra[0]);
+        for (let i = 0; i < 2; i++) this.ticket.agregar(muestra[1]);
+        this.ticket.agregar(muestra[2]);
       }
       return;
     }
     try {
       const lista = await this.api.get<Equipo[]>('equipos');
       this.equipos.set(lista);
-      const inicial = lista.find((equipo) => equipo.estadoActual === 'En uso') ?? lista.find((equipo) => equipo.estadoActual !== 'Sin servicio');
+      const inicial = lista.find((equipo) => equipo.estadoActual === 'Disponible');
       if (inicial) this.equipoSeleccionado.set(inicial.numeroEquipo);
     } catch (e) {
       this.error.set(mensajeError(e));
@@ -93,13 +122,17 @@ export class Venta implements OnDestroy {
     this.equipoSeleccionado.set(equipo.numeroEquipo);
     this.rentaEquipo.set(equipo);
     this.rentaAccion.set(equipo.estadoActual === 'En uso' ? 'ampliar' : 'ocupar');
+    const servicioActual = equipo.estadoActual === 'En uso' && equipo.tarifaPorHora
+      ? this.rentaServicios().find((servicio) => Number(servicio.precioVigente) === Number(equipo.tarifaPorHora))
+      : undefined;
+    this.rentaServicioId = servicioActual?.idServicio ?? this.rentaServicios()[0]?.idServicio ?? null;
     this.rentaMinutos = 60;
     this.rentaModal().abrir();
   }
   tarifaEquipo(equipo: Equipo | null) {
     return equipo?.tarifaPorHora && equipo.tarifaPorHora > 0
       ? equipo.tarifaPorHora
-      : this.tarifaRentaPredeterminada;
+      : Number(this.rentaServicios().find((servicio) => servicio.idServicio === this.rentaServicioId)?.precioVigente || 0);
   }
   costoRenta() {
     return Math.round((this.tarifaEquipo(this.rentaEquipo()) * this.rentaMinutos) / 60 * 100) / 100;
@@ -143,42 +176,69 @@ export class Venta implements OnDestroy {
   equiposPorEstado(estado: string) {
     return this.equipos().filter((equipo) => equipo.estadoActual === estado).length;
   }
-  confirmarRenta() {
+  async confirmarRenta() {
     const equipo = this.rentaEquipo();
-    if (!equipo || this.rentaMinutos < 30) return;
+    if (!equipo || this.rentaMinutos < 1 || this.ocupado()) return;
+    if (this.rentaAccion() === 'ocupar' && !this.rentaServicioId) {
+      this.error.set('Selecciona un servicio activo para calcular la tarifa.');
+      return;
+    }
     const costo = this.costoRenta();
-    this.equipos.update((equipos) =>
-      equipos.map((item) =>
-        item.idEquipo === equipo.idEquipo ? { ...item, estadoActual: 'En uso' } : item,
-      ),
-    );
-    this.rentasLocales.update((rentas) => {
-      const anterior = rentas[equipo.idEquipo];
-      return {
-        ...rentas,
-        [equipo.idEquipo]: {
-          inicio: anterior?.inicio ?? Date.now(),
-          minutos: (anterior?.minutos || 0) + this.rentaMinutos,
-        },
-      };
-    });
-    if (this.auth.demo()) this.agregarRentaDemo(equipo, costo);
-    this.rentaModal().cerrar(true);
+    this.ocupado.set(true);
+    this.error.set('');
+    try {
+      let actualizado: Equipo = { ...equipo, estadoActual: 'En uso', tarifaPorHora: this.tarifaEquipo(equipo) };
+      if (!this.auth.demo()) {
+        actualizado = await (this.rentaAccion() === 'ocupar'
+          ? this.api.post<Equipo>('renta-computo', {
+              idEquipo: equipo.idEquipo,
+              idServicio: this.rentaServicioId,
+              minutos: this.rentaMinutos,
+            })
+          : this.api.put<Equipo>(`renta-computo/${equipo.idRenta}/tiempo`, { minutos: this.rentaMinutos }));
+      } else {
+        const anterior = this.rentasLocales()[equipo.idEquipo];
+        this.rentasLocales.update((rentas) => ({
+          ...rentas,
+          [equipo.idEquipo]: {
+            inicio: anterior?.inicio ?? Date.now(),
+            minutos: (anterior?.minutos || 0) + this.rentaMinutos,
+          },
+        }));
+        this.agregarRentaDemo(equipo, costo);
+      }
+      this.equipos.update((equipos) => equipos.map((item) => item.idEquipo === equipo.idEquipo
+        ? { ...item, ...actualizado, estadoActual: 'En uso' }
+        : item));
+      this.rentaModal().cerrar(true);
+    } catch (e) {
+      this.error.set(mensajeError(e));
+    } finally {
+      this.ocupado.set(false);
+    }
   }
-  terminarRenta() {
+  async terminarRenta() {
     const equipo = this.rentaEquipo();
-    if (!equipo || !confirm(`¿Terminar la sesión de PC ${equipo.numeroEquipo}?`)) return;
-    this.equipos.update((equipos) =>
-      equipos.map((item) =>
-        item.idEquipo === equipo.idEquipo ? { ...item, estadoActual: 'Disponible' } : item,
-      ),
-    );
-    this.rentasLocales.update((rentas) => {
-      const copia = { ...rentas };
-      delete copia[equipo.idEquipo];
-      return copia;
-    });
-    this.rentaModal().cerrar(true);
+    if (!equipo || !confirm(`¿Terminar la sesión de PC ${equipo.numeroEquipo}?`) || this.ocupado()) return;
+    this.ocupado.set(true);
+    try {
+      if (!this.auth.demo() && equipo.idRenta) {
+        await this.api.put(`renta-computo/${equipo.idRenta}/terminar`, {});
+      }
+      this.equipos.update((equipos) => equipos.map((item) => item.idEquipo === equipo.idEquipo
+        ? { ...item, estadoActual: 'Disponible', idRenta: undefined, tiempoRestanteMinutos: undefined, tarifaPorHora: undefined }
+        : item));
+      this.rentasLocales.update((rentas) => {
+        const copia = { ...rentas };
+        delete copia[equipo.idEquipo];
+        return copia;
+      });
+      this.rentaModal().cerrar(true);
+    } catch (e) {
+      this.error.set(mensajeError(e));
+    } finally {
+      this.ocupado.set(false);
+    }
   }
   private agregarRentaDemo(equipo: Equipo, costo: number) {
     const producto: Producto = {
