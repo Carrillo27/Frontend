@@ -219,18 +219,21 @@
 }
 
 .venta-pagina .monitor {
-  width: 11px;
-  height: 8px;
-  margin-bottom: 2px;
-  border-width: 1px;
+  /* Tamaño fijo para que todos los iconos de PC sean uniformes. */
+  width: 16px;
+  height: 12px;
+  flex: 0 0 16px;
+  margin: 0;
+  box-sizing: border-box;
+  border-width: 1.5px;
 }
 
 .venta-pagina .monitor:after {
-  bottom: -4px;
+  bottom: -5px;
   left: 3px;
-  width: 5px;
-  height: 3px;
-  border-width: 1px;
+  width: 8px;
+  height: 4px;
+  border-width: 1.5px;
 }
 
 .renta-seleccionada {
