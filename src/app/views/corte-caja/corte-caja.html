@@ -1,0 +1,181 @@
+<div class="contexto-corte">
+  <div>
+    <h1>Corte de caja</h1>
+    <div class="estados-caja" aria-label="Estado actual de la caja">
+      <span class="estado-pill">{{ caja()?.abierta ? 'Caja abierta' : 'Caja cerrada' }}</span>
+      <span class="estado-pill estado-pill-suave">{{ caja()?.idTurno ? 'Turno ' + caja()?.idTurno : 'Sin turno' }}</span>
+    </div>
+  </div>
+  <button class="boton boton-contorno" (click)="actualizar()" [disabled]="cargando() || ocupado()">
+    Actualizar
+  </button>
+</div>
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (resultado(); as r) {
+  <div class="exito" role="status">
+    {{ r.mensaje }}
+    @if (r.diferencia !== undefined) {
+      <p>Diferencia final: {{ r.diferencia | currency: 'MXN' : 'symbol-narrow' }}</p>
+    }
+  </div>
+}
+<section class="panel operaciones-panel">
+  <div class="operaciones-encabezado">
+    <div>
+      <h2>Operaciones del turno</h2>
+      <p class="muted">Administra el efectivo de la caja actual.</p>
+    </div>
+  </div>
+  <div class="operaciones-barra">
+    <div class="operaciones-flujo">
+    <button
+      class="boton boton-secundario"
+      (click)="abrir('entradas')"
+      [disabled]="!caja()?.abierta || cargando()"
+    >
+      Entrada</button
+    ><button
+      class="boton boton-secundario"
+      (click)="abrir('retiros')"
+      [disabled]="!caja()?.abierta || cargando()"
+    >
+      Retiro</button
+    ><button
+      class="boton boton-primario"
+      (click)="abrir('aperturas')"
+      [disabled]="!caja() || caja()?.abierta || cargando()"
+    >
+      Iniciar caja
+    </button>
+    </div>
+    <div class="operacion-cierre">
+      <button
+      class="boton boton-cierre"
+      (click)="abrir('cierres')"
+      [disabled]="!caja()?.abierta || cargando()"
+      >
+      Cierre de caja
+      </button>
+    </div>
+  </div>
+</section>
+<section class="historial-cierres panel">
+  <div class="historial-cierres-encabezado">
+    <div>
+      <h2>Historial de cierres de caja</h2>
+      <p class="muted">Consulta los cortes realizados en esta sucursal.</p>
+    </div>
+    <span class="contador-cierres">{{ historialCierres().length }} cierres</span>
+  </div>
+  <div class="tabla-cierres-wrap">
+    <table class="tabla-cierres">
+      <thead>
+        <tr>
+          <th>Folio</th>
+          <th>Fecha</th>
+          <th>Turno</th>
+          <th>Responsable</th>
+          <th class="monetario">Esperado</th>
+          <th class="monetario">Contado</th>
+          <th class="monetario">Diferencia</th>
+          <th>Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (cierre of historialCierres(); track cierre.id) {
+          <tr>
+            <td><strong>{{ cierre.id }}</strong></td>
+            <td>{{ cierre.fecha }}</td>
+            <td>{{ cierre.turno }}</td>
+            <td>{{ cierre.usuario }}</td>
+            <td class="monetario">{{ cierre.esperado | currency: 'MXN' : 'symbol-narrow' }}</td>
+            <td class="monetario">{{ cierre.contado | currency: 'MXN' : 'symbol-narrow' }}</td>
+            <td class="monetario" [class.diferencia-negativa]="cierre.diferencia < 0" [class.diferencia-positiva]="cierre.diferencia > 0">
+              {{ cierre.diferencia | currency: 'MXN' : 'symbol-narrow' }}
+            </td>
+            <td><span class="estado-cierre" [class.con-diferencia]="cierre.diferencia !== 0">{{ cierre.diferencia === 0 ? 'Cuadrado' : 'Con diferencia' }}</span></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+<app-modal #operacionModal [titulo]="titulos[operacion]" [bloqueado]="ocupado()"
+  ><form (ngSubmit)="guardar()">
+    @switch (operacion) {
+      @case ('aperturas') {
+        <p class="muted">Registra el efectivo inicial para abrir un nuevo turno en esta sucursal.</p>
+      }
+      @case ('entradas') {
+        <p class="muted">Registra dinero adicional que ingresa a la caja e indica el motivo.</p>
+      }
+      @case ('retiros') {
+        <p class="muted">Registra dinero que sale de la caja e indica el motivo.</p>
+      }
+      @case ('cierres') {
+        <p>
+          Efectivo esperado:
+          <strong>{{ caja()?.efectivoEsperado | currency: 'MXN' : 'symbol-narrow' }}</strong>
+        </p>
+        <p class="muted">Cuenta el efectivo físico. El cierre es definitivo.</p>
+      }
+    }
+    <label class="campo"
+      >{{
+        operacion === 'aperturas'
+          ? 'Fondo inicial'
+          : operacion === 'cierres'
+            ? 'Efectivo contado'
+            : 'Importe del movimiento'
+      }}
+      (MXN)<input
+        type="number"
+        name="monto"
+        [(ngModel)]="monto"
+        [min]="operacion === 'entradas' || operacion === 'retiros' ? 0.01 : 0"
+        max="9999999999.99"
+        step="0.01"
+        required
+        [disabled]="ocupado()"
+    /></label>
+    @if (operacion === 'entradas' || operacion === 'retiros') {
+      <label class="campo"
+        >Motivo del movimiento<textarea
+          name="motivo"
+          [(ngModel)]="motivo"
+          rows="3"
+          maxlength="200"
+          required
+          [disabled]="ocupado()"
+        ></textarea>
+      </label>
+    }
+    @if (operacion === 'cierres') {
+      <p class="diferencia">
+        Diferencia prevista: <strong>{{ diferencia() | currency: 'MXN' : 'symbol-narrow' }}</strong>
+      </p>
+    }
+    @if (errorModal()) {
+      <p class="error" role="alert">{{ errorModal() }}</p>
+    }
+    <div class="acciones">
+      <button
+        class="boton boton-contorno"
+        type="button"
+        (click)="operacionModal.cerrar()"
+        [disabled]="ocupado()"
+      >
+        Cancelar</button
+      ><button
+        class="boton"
+        [class.peligro]="operacion === 'cierres' || operacion === 'retiros'"
+        type="submit"
+        [disabled]="ocupado()"
+      >
+        {{ ocupado() ? 'Registrando…' : titulos[operacion] }}
+      </button>
+    </div>
+  </form></app-modal
+>

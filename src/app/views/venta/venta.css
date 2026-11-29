@@ -1,0 +1,505 @@
+.columna-derecha {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.servicio {
+  display: block;
+  width: 100%;
+  padding: 14px 12px;
+  background: var(--suave);
+  color: var(--texto);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  text-align: left;
+  margin-top: 12px;
+}
+.servicio strong {
+  display: flex;
+  justify-content: space-between;
+}
+.servicio small {
+  background: #eaf2eb;
+  color: var(--verde);
+  padding: 2px 6px;
+  border-radius: 9px;
+  font-size: 10px;
+}
+.servicio small.color {
+  background: #fff2bc;
+  color: #a36100;
+}
+.servicio span {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin: 6px 0;
+}
+.servicio b {
+  color: var(--verde);
+}
+.importe {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.total {
+  border-top: 1px solid var(--borde);
+  padding-top: 12px;
+  align-items: center;
+}
+.total strong:last-child {
+  font-size: 23px;
+}
+.pago label {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin: 10px 0 5px;
+}
+.pago select {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--borde);
+  background: var(--suave);
+  border-radius: 7px;
+  color: var(--texto);
+}
+.cobrar {
+  width: 100%;
+  margin-top: 10px;
+}
+
+/* Composición compacta de Caja: equipo, ticket y servicios en una sola vista. */
+.venta-pagina {
+  width: 100%;
+  min-width: 0;
+}
+
+.venta-pagina .caja-encabezado {
+  align-items: flex-end;
+  margin-bottom: 8px;
+}
+
+.venta-pagina .caja-encabezado h1 {
+  font-size: clamp(18px, 1.6vw, 23px);
+  color: #193d31;
+}
+
+.venta-pagina .caja-encabezado .subtitulo-pagina {
+  font-size: 11px;
+  margin-top: 4px;
+}
+
+.metadatos-caja {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  color: var(--verde);
+  font-size: 9px;
+}
+
+.metadatos-caja span {
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: #edf4ef;
+  white-space: nowrap;
+}
+
+.venta-pagina .distribucion-caja {
+  grid-template-columns: minmax(150px, 0.9fr) minmax(360px, 1.65fr) minmax(165px, 0.95fr);
+  gap: 8px;
+  align-items: stretch;
+  min-height: calc(100vh - 170px);
+  min-height: calc(100vh - var(--altura-header, 68px) - 102px);
+}
+
+.venta-pagina .panel {
+  padding: 10px;
+  border-color: #dfe8e2;
+  border-radius: 11px;
+  box-shadow: 0 1px 2px #1d49300b;
+}
+
+.venta-pagina .panel h2 {
+  margin-bottom: 4px;
+  font-size: 16px;
+  color: #183d31;
+}
+
+.venta-pagina .descripcion-panel {
+  margin-bottom: 7px;
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.leyenda-equipos {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.leyenda-equipos span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.punto-estado {
+  width: 7px;
+  height: 7px;
+  display: inline-block;
+  border-radius: 50%;
+  background: #6db391;
+}
+
+.punto-estado.en-uso {
+  background: #71a8ee;
+}
+
+.punto-estado.sin-servicio {
+  background: #f1845c;
+}
+
+.venta-pagina .panel-equipo {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.venta-pagina .equipos-grid {
+  gap: 6px;
+  flex: 1;
+  min-height: 0;
+  grid-auto-rows: minmax(58px, 1fr);
+  align-content: stretch;
+}
+
+.venta-pagina .equipo {
+  min-height: 58px;
+  padding: 7px 6px;
+  border-radius: 8px;
+  font-size: 11px;
+  line-height: 1.25;
+  background: #f7faf8;
+}
+
+.venta-pagina .equipo:hover:not(:disabled),
+.venta-pagina .equipo.seleccionado {
+  border-color: #377e68;
+  box-shadow: inset 0 0 0 1px #377e68;
+}
+
+.venta-pagina .equipo.en-uso {
+  background: #dbe9fb;
+  border-color: #a8c9f4;
+  color: #244760;
+}
+
+.venta-pagina .equipo.sin-servicio {
+  background: #ffeadf;
+  border-color: #f0b79a;
+  color: #75422b;
+}
+
+.venta-pagina .equipo-nombre {
+  gap: 4px;
+  margin-bottom: 3px;
+  font-size: 11px;
+}
+
+.venta-pagina .equipo small {
+  margin-top: 2px;
+  font-size: 9px;
+}
+
+.venta-pagina .monitor {
+  width: 11px;
+  height: 8px;
+  margin-bottom: 2px;
+  border-width: 1px;
+}
+
+.venta-pagina .monitor:after {
+  bottom: -4px;
+  left: 3px;
+  width: 5px;
+  height: 3px;
+  border-width: 1px;
+}
+
+.renta-seleccionada {
+  display: grid;
+  gap: 3px;
+  margin-top: 7px;
+  padding: 7px;
+  border-radius: 8px;
+  background: #eff5f2;
+  color: var(--verde);
+  font-size: 10px;
+}
+
+.renta-seleccionada small {
+  margin: 0;
+  font-size: 9px;
+}
+
+.agregar-renta {
+  min-height: 32px;
+  padding: 5px 7px;
+  margin-top: 3px;
+  font-size: 11px;
+}
+
+.venta-pagina .panel-ticket {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.venta-pagina .cabecera-ticket {
+  gap: 5px;
+  margin-bottom: 6px;
+}
+
+.venta-pagina .cabecera-ticket h2 {
+  flex: 1;
+  padding: 7px 8px;
+  border: 1px solid var(--borde);
+  border-radius: 7px;
+  background: #eef2f0;
+  font-size: 18px;
+}
+
+.venta-pagina .folio-ticket {
+  margin-left: auto;
+  padding: 0 4px;
+  font-size: 10px;
+}
+
+.venta-pagina .ticket-activo,
+.venta-pagina .ticket-pendiente {
+  width: 31px;
+  height: 29px;
+  border-radius: 6px;
+  font-size: 10px;
+}
+
+.venta-pagina .buscador {
+  margin-bottom: 6px;
+}
+
+.venta-pagina .entrada {
+  height: 36px;
+  padding: 6px 28px;
+  border-radius: 7px;
+  font-size: 11px;
+}
+
+.venta-pagina .icono-busqueda {
+  left: 9px;
+  top: 2px;
+  font-size: 17px;
+}
+
+.venta-pagina kbd {
+  top: 9px;
+  right: 8px;
+  font-size: 8px;
+}
+
+.venta-pagina .tabla-contenedor {
+  flex: 1;
+  min-height: 260px;
+  border-radius: 7px 7px 0 0;
+}
+
+.venta-pagina .tabla {
+  font-size: 11px;
+}
+
+.venta-pagina .tabla th {
+  padding: 8px 7px;
+  font-size: 9px;
+  text-transform: uppercase;
+}
+
+.venta-pagina .tabla td {
+  padding: 8px 7px;
+  line-height: 1.25;
+}
+
+.venta-pagina .tabla th:nth-child(3),
+.venta-pagina .tabla th:nth-child(4),
+.venta-pagina .tabla td:nth-child(3),
+.venta-pagina .tabla td:nth-child(4) {
+  text-align: right;
+}
+
+.venta-pagina .stock-disponible {
+  margin-top: 2px;
+  font-size: 9px;
+}
+
+.venta-pagina .cantidad {
+  width: 34px;
+  padding: 4px 2px;
+  font-size: 9px;
+}
+
+.venta-pagina .quitar-linea {
+  font-size: 15px;
+  padding: 2px;
+}
+
+.venta-pagina .solo-lectura {
+  font-size: 0;
+}
+
+.venta-pagina .resumen-ticket {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 0 0 7px 7px;
+  font-size: 10px;
+}
+
+.venta-pagina .resumen-ticket .boton-cancelar {
+  min-height: 20px;
+  margin: 0;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: #b44c42;
+  font-size: 10px;
+}
+
+.venta-pagina .columna-derecha {
+  display: grid;
+  grid-template-rows: 1.15fr 0.85fr;
+  min-width: 0;
+  gap: 8px;
+  align-content: stretch;
+}
+
+.venta-pagina .panel-servicios {
+  flex: 0 0 auto;
+}
+
+.venta-pagina .servicio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 6px;
+  padding: 8px;
+  margin-top: 6px;
+  border-radius: 8px;
+  font-size: 11px;
+}
+
+.venta-pagina .servicio strong {
+  grid-column: 1 / -1;
+  font-size: 12px;
+}
+
+.venta-pagina .servicio small {
+  padding: 1px 4px;
+  font-size: 8px;
+}
+
+.venta-pagina .servicio span {
+  margin: 0;
+  font-size: 9px;
+}
+
+.venta-pagina .servicio b {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: end;
+  font-size: 11px;
+}
+
+.venta-pagina .pago {
+  margin-top: 0;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.venta-pagina .importe {
+  margin-bottom: 4px;
+  font-size: 10px;
+}
+
+.venta-pagina .total {
+  padding-top: 5px;
+}
+
+.venta-pagina .total strong:last-child {
+  font-size: 21px;
+}
+
+.venta-pagina .pago label {
+  margin: 4px 0 3px;
+  font-size: 9px;
+}
+
+.venta-pagina .pago select {
+  padding: 4px 7px;
+  border-radius: 7px;
+  font-size: 10px;
+}
+
+.venta-pagina .cobrar {
+  min-height: 36px;
+  padding: 6px 8px;
+  margin-top: 5px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+
+@media (max-width: 1100px) {
+  .venta-pagina .distribucion-caja {
+    grid-template-columns: 180px minmax(0, 1fr) 205px;
+  }
+}
+
+@media (max-width: 850px) {
+  .venta-pagina .distribucion-caja {
+    grid-template-columns: 180px minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .venta-pagina .columna-derecha {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 650px) {
+  .venta-pagina .caja-encabezado {
+    align-items: flex-start;
+  }
+
+  .venta-pagina .metadatos-caja {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .venta-pagina .distribucion-caja {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .venta-pagina .columna-derecha {
+    display: flex;
+    flex-direction: column;
+  }
+}

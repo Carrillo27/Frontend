@@ -1,0 +1,86 @@
+<header class="barra-superior">
+  <a class="marca-papeleria" routerLink="/caja" aria-label="Ir a Caja y ventas">
+    <img src="/assets/logo-papeleria-sol-transparente.png" alt="Papelería Sol" class="logo-papeleria" />
+  </a>
+  <div class="acciones-superiores">
+    <div class="datos-usuario">
+      <span class="avatar-usuario" aria-hidden="true"></span>
+      <span class="identidad-usuario">
+        <strong>{{ auth.demo() ? 'Usuario' : (auth.usuario()?.nombres || '') + ' ' + (auth.usuario()?.apellidoPaterno || '') }}</strong>
+        <small>Sucursal {{ auth.usuario()?.idSucursal || '1' }}</small>
+      </span>
+    </div>
+    <button class="boton boton-contorno" (click)="salir()" [disabled]="ocupado()">
+      Cerrar sesión
+    </button>
+  </div>
+</header>
+
+<div class="app-shell" [class.menu-colapsado]="!menuAbierto()">
+  <aside class="menu-lateral" aria-label="Menú principal">
+    <div class="menu-cabecera">
+      <button
+        type="button"
+        class="minimizar-menu"
+        (click)="alternarMenu()"
+        [attr.aria-expanded]="menuAbierto()"
+        [attr.aria-label]="menuAbierto() ? 'Minimizar menú' : 'Expandir menú'"
+        title="Cambiar tamaño del menú"
+      >
+        <img src="/assets/icons/ocultar.png" alt="" class="icono-ocultar" />
+      </button>
+      @if (menuAbierto()) {
+        <strong class="titulo-menu">MÓDULOS</strong>
+      }
+    </div>
+
+    <nav class="navegacion-modulos" aria-label="Módulos">
+      <a routerLink="/caja" routerLinkActive="activo" ariaCurrentWhenActive="page" title="Caja y equipos de cómputo">
+        <img src="/assets/icons/caja.png" alt="" class="icono-modulo" />
+        <span class="texto-modulo"><strong>Caja y equipos de cómputo</strong><small>Venta y renta de equipos</small></span>
+      </a>
+      <a routerLink="/servicios" routerLinkActive="activo" ariaCurrentWhenActive="page" title="Servicios">
+        <img src="/assets/icons/servicios.png" alt="" class="icono-modulo" />
+        <span class="texto-modulo"><strong>Servicios</strong><small>Cómputo, impresión y más</small></span>
+      </a>
+      <a routerLink="/corte-caja" routerLinkActive="activo" ariaCurrentWhenActive="page" title="Corte de caja">
+        <img src="/assets/icons/corte-caja.png" alt="" class="icono-modulo" />
+        <span class="texto-modulo"><strong>Corte de caja</strong><small>Turnos e historial de cierres</small></span>
+      </a>
+      <a routerLink="/reportes" routerLinkActive="activo" ariaCurrentWhenActive="page" title="Reportes">
+        <img src="/assets/icons/reportes.png" alt="" class="icono-modulo" />
+        <span class="texto-modulo"><strong>Reportes</strong><small>Ventas por periodo y PDF</small></span>
+      </a>
+      <a routerLink="/productos" routerLinkActive="activo" ariaCurrentWhenActive="page" title="Productos">
+        <img src="/assets/icons/productos.png" alt="" class="icono-modulo" />
+        <span class="texto-modulo"><strong>Productos</strong><small>Catálogo e inventario</small></span>
+      </a>
+      <a routerLink="/administracion" routerLinkActive="activo" ariaCurrentWhenActive="page" title="Administración">
+        <img src="/assets/icons/administracion.png" alt="" class="icono-modulo" />
+        <span class="texto-modulo"><strong>Administración</strong><small>Usuarios, categorías y equipos</small></span>
+      </a>
+      <a routerLink="/proveedores" routerLinkActive="activo" ariaCurrentWhenActive="page" title="Proveedores">
+        <img src="/assets/icons/proveedor.png" alt="" class="icono-modulo" />
+        <span class="texto-modulo"><strong>Proveedores</strong><small>Gestión de proveedores</small></span>
+      </a>
+    </nav>
+  </aside>
+
+  @if (menuAbierto()) {
+    <button
+      type="button"
+      class="fondo-menu"
+      aria-label="Cerrar menú"
+      (click)="alternarMenu()"
+    ></button>
+  }
+
+  <div class="app-contenido">
+    <main class="espacio-venta">
+      @if (error()) {
+        <p role="alert" class="error">{{ error() }}</p>
+      }
+      <router-outlet />
+    </main>
+  </div>
+</div>

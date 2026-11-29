@@ -1,0 +1,183 @@
+import { Component, OnDestroy, inject, signal, viewChild } from '@angular/core';
+import { CurrencyPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { Api, Producto, Resultado, mensajeError } from '../../services/api';
+import { Auth } from '../../services/auth';
+import { Ticket } from '../../services/ticket';
+import { Modal } from '../../components/modal/modal';
+interface Equipo {
+  idEquipo: number;
+  numeroEquipo: number;
+  estadoActual: string;
+}
+@Component({
+  imports: [CurrencyPipe, FormsModule, Modal],
+  templateUrl: './venta.html',
+  styleUrl: './venta.css',
+})
+export class Venta implements OnDestroy {
+  api = inject(Api);
+  auth = inject(Auth);
+  ticket = inject(Ticket);
+  modal = viewChild.required<Modal>('cobro');
+  busqueda = '';
+  recibido: number | null = null;
+  resultados = signal<Producto[]>([]);
+  error = signal('');
+  errorCobro = signal('');
+  buscando = signal(false);
+  ocupado = signal(false);
+  recibo = signal<Resultado | null>(null);
+  /** Equipos de la sucursal para mostrar disponibilidad y estado en Caja. */
+  equipos = signal<Equipo[]>([]);
+  equipoSeleccionado = signal<number | null>(null);
+  readonly fechaActual = new Intl.DateTimeFormat('es-MX', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date());
+  constructor() {
+    void this.cargarEquipos();
+  }
+  private async cargarEquipos() {
+    if (this.auth.demo()) {
+      this.equipos.set([
+        { idEquipo: 1, numeroEquipo: 1, estadoActual: 'Disponible' },
+        { idEquipo: 2, numeroEquipo: 2, estadoActual: 'En uso' },
+        { idEquipo: 3, numeroEquipo: 3, estadoActual: 'En uso' },
+        { idEquipo: 4, numeroEquipo: 4, estadoActual: 'Disponible' },
+        { idEquipo: 5, numeroEquipo: 5, estadoActual: 'Disponible' },
+        { idEquipo: 6, numeroEquipo: 6, estadoActual: 'En uso' },
+        { idEquipo: 7, numeroEquipo: 7, estadoActual: 'Disponible' },
+        { idEquipo: 8, numeroEquipo: 8, estadoActual: 'Sin servicio' },
+      ]);
+      this.equipoSeleccionado.set(3);
+      if (!this.ticket.lineas().length) {
+        const muestra: Producto[] = [
+          { idProducto: 901, codigoBarras: 'RENTA-PC03', nombre: 'Renta de cómputo · PC 03', categoria: 'Renta', precioCompra: 0, precioVenta: 20, stockActual: 99, stockMinimo: 0 },
+          { idProducto: 902, codigoBarras: 'IMP-BN', nombre: 'Impresión blanco y negro', categoria: 'Servicio', precioCompra: 0, precioVenta: 2, stockActual: 99, stockMinimo: 0 },
+          { idProducto: 903, codigoBarras: 'IMP-COLOR', nombre: 'Impresión a color', categoria: 'Servicio', precioCompra: 0, precioVenta: 8, stockActual: 99, stockMinimo: 0 },
+          { idProducto: 904, codigoBarras: 'AGUA-600', nombre: 'Agua embotellada', categoria: 'Producto', precioCompra: 0, precioVenta: 12, stockActual: 99, stockMinimo: 0 },
+        ];
+        this.ticket.agregar(muestra[0]);
+        for (let i = 0; i < 5; i++) this.ticket.agregar(muestra[1]);
+        for (let i = 0; i < 2; i++) this.ticket.agregar(muestra[2]);
+        this.ticket.agregar(muestra[3]);
+      }
+      return;
+    }
+    try {
+      const lista = await this.api.get<Equipo[]>('equipos');
+      this.equipos.set(lista);
+      const inicial = lista.find((equipo) => equipo.estadoActual === 'En uso') ?? lista.find((equipo) => equipo.estadoActual !== 'Sin servicio');
+      if (inicial) this.equipoSeleccionado.set(inicial.numeroEquipo);
+    } catch (e) {
+      this.error.set(mensajeError(e));
+    }
+  }
+  seleccionarEquipo(equipo: Equipo) {
+    if (equipo.estadoActual !== 'Sin servicio') this.equipoSeleccionado.set(equipo.numeroEquipo);
+  }
+  cambiarTicket(posicion: number) {
+    this.ticket.seleccionar(posicion);
+    this.resultados.set([]);
+    this.busqueda = '';
+    this.error.set('');
+  }
+  private timer?: ReturnType<typeof setTimeout>;
+  private secuencia = 0;
+  programar() {
+    clearTimeout(this.timer);
+    this.secuencia++;
+    if (!this.busqueda.trim()) {
+      this.resultados.set([]);
+      this.buscando.set(false);
+      return;
+    }
+    this.timer = setTimeout(() => void this.buscar(), 250);
+  }
+  async buscar(exacto = false) {
+    if (this.auth.demo()) return;
+    clearTimeout(this.timer);
+    const secuencia = ++this.secuencia,
+      texto = this.busqueda.trim();
+    this.error.set('');
+    this.buscando.set(true);
+    try {
+      const ps = await this.api.productos(texto);
+      if (secuencia !== this.secuencia) return;
+      const encontrado = exacto ? ps.find((p) => p.codigoBarras === texto) : undefined;
+      if (encontrado) this.agregar(encontrado);
+      else this.resultados.set(ps.slice(0, 8));
+    } catch (e) {
+      if (secuencia === this.secuencia) this.error.set(mensajeError(e));
+    } finally {
+      if (secuencia === this.secuencia) this.buscando.set(false);
+    }
+  }
+  agregar(p: Producto) {
+    try {
+      this.ticket.agregar(p);
+      this.resultados.set([]);
+      this.busqueda = '';
+      this.error.set('');
+    } catch (e) {
+      this.error.set(mensajeError(e));
+    }
+  }
+  cantidad(id: number, event: Event) {
+    const input = event.target as HTMLInputElement;
+    try {
+      this.ticket.cantidad(id, input.valueAsNumber);
+      this.error.set('');
+    } catch (e) {
+      this.error.set(mensajeError(e));
+      input.value = String(
+        this.ticket.lineas().find((l) => l.producto.idProducto === id)?.cantidad || 1,
+      );
+    }
+  }
+  cancelar() {
+    if (confirm('¿Vaciar el ticket sin cobrar?')) this.ticket.limpiar();
+  }
+  abrirCobro() {
+    this.recibido = null;
+    this.errorCobro.set('');
+    this.modal().abrir();
+  }
+  cambio() {
+    return Math.round(((this.recibido || 0) - this.ticket.total()) * 100) / 100;
+  }
+  async cobrar() {
+    if (this.ocupado() || this.auth.demo() || !this.ticket.lineas().length) return;
+    if (this.recibido == null || !Number.isFinite(this.recibido) || this.cambio() < 0) {
+      this.errorCobro.set('El importe recibido no cubre el total.');
+      return;
+    }
+    this.ocupado.set(true);
+    this.errorCobro.set('');
+    try {
+      const respuesta = await this.api.post<Resultado>('ventas', {
+        lineas: this.ticket
+          .lineas()
+          .map((l) => ({ idProducto: l.producto.idProducto, cantidad: l.cantidad })),
+        recibido: this.recibido,
+        totalEsperado: this.ticket.total(),
+      });
+      this.recibo.set(respuesta);
+      this.ticket.limpiar();
+      this.resultados.set([]);
+      this.ocupado.set(false);
+      this.modal().cerrar(true);
+    } catch (e) {
+      this.errorCobro.set(mensajeError(e));
+    } finally {
+      this.ocupado.set(false);
+    }
+  }
+  ngOnDestroy() {
+    clearTimeout(this.timer);
+    this.secuencia++;
+  }
+}
+

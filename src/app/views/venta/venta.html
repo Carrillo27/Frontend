@@ -1,0 +1,252 @@
+<div class="venta-pagina">
+<div class="titulo-fila caja-encabezado">
+  <div>
+    <h1>Renta de cómputo y caja</h1>
+    <p class="subtitulo-pagina">Elige un equipo, agrega servicios y cobra en un solo ticket</p>
+  </div>
+  <div class="metadatos-caja" aria-label="Información de la caja">
+    <span>{{ fechaActual }}</span>
+    <span>Importes en MXN</span>
+  </div>
+</div>
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (recibo(); as r) {
+  <p class="exito" role="status">
+    Venta #{{ r.idVenta }} registrada. Total: {{ r.total | currency: 'MXN' : 'symbol-narrow' }} ·
+    Recibido: {{ r.recibido | currency: 'MXN' : 'symbol-narrow' }} · Cambio:
+    {{ r.cambio | currency: 'MXN' : 'symbol-narrow' }}
+  </p>
+}
+<div class="distribucion-caja">
+  <aside class="panel panel-equipo">
+    <h2>Equipo</h2>
+    <p class="descripcion-panel">4 disponibles · 3 en uso · 1 sin servicio</p>
+    <div class="leyenda-equipos" aria-label="Estados de equipos">
+      <span><i class="punto-estado libre"></i>Libre</span>
+      <span><i class="punto-estado en-uso"></i>En uso</span>
+      <span><i class="punto-estado sin-servicio"></i>Sin servicio</span>
+    </div>
+    <div class="equipos-grid">
+      @for (e of equipos(); track e.idEquipo) {
+        <button
+          type="button"
+          class="equipo"
+          [class.en-uso]="e.estadoActual === 'En uso'"
+          [class.sin-servicio]="e.estadoActual === 'Sin servicio'"
+          [class.seleccionado]="equipoSeleccionado() === e.numeroEquipo"
+          [attr.aria-pressed]="equipoSeleccionado() === e.numeroEquipo"
+          [disabled]="e.estadoActual === 'Sin servicio'"
+          (click)="seleccionarEquipo(e)"
+        >
+          <span class="equipo-nombre"><i class="monitor" aria-hidden="true"></i>PC {{ e.numeroEquipo.toString().padStart(2, '0') }}</span>
+          <span>{{ e.estadoActual === 'En uso' ? 'En uso' : e.estadoActual === 'Sin servicio' ? 'Sin servicio' : 'Disponible' }}</span>
+          <small>{{ e.estadoActual === 'En uso' ? 'En uso · 00:32 h' : e.estadoActual === 'Sin servicio' ? 'Fuera de línea' : 'Sin sesión' }}</small>
+        </button>
+      }
+    </div>
+    @if (!equipos().length) {
+      <p class="nota-panel">
+        No hay equipos encendidos. Se activan desde Administración, en Equipos de cómputo.
+      </p>
+    }
+    @if (equipoSeleccionado(); as numeroEquipo) {
+      <div class="renta-seleccionada">
+        <strong>PC {{ numeroEquipo.toString().padStart(2, '0') }} seleccionado</strong>
+        <small>En uso · 01:00 h</small>
+        <button type="button" class="boton agregar-renta">Agregar renta · $20.00</button>
+      </div>
+    }
+  </aside>
+  <section class="panel panel-ticket">
+    <div class="cabecera-ticket">
+      <h2>Caja</h2>
+      <span class="folio-ticket">Ticket #00124</span>
+      @for (n of [0, 1]; track n) {
+        <button
+          type="button"
+          class="ticket-pestana"
+          [class.ticket-activo]="ticket.activo() === n"
+          [class.ticket-pendiente]="ticket.activo() !== n"
+          [class.con-conceptos]="ticket.conceptos()[n] > 0"
+          [attr.aria-pressed]="ticket.activo() === n"
+          [disabled]="ocupado()"
+          [title]="'Ticket ' + (n + 1) + (ticket.conceptos()[n] ? ' · ' + ticket.conceptos()[n] + ' conceptos' : ' · vacío')"
+          (click)="cambiarTicket(n)"
+        >
+          t{{ n + 1 }}
+        </button>
+      }
+    </div>
+    <div class="buscador">
+      <div class="busqueda-contenedor">
+        <span class="icono-busqueda" aria-hidden="true">⌕</span>
+        <input
+          class="entrada"
+          aria-label="Buscar producto o servicio por nombre o código"
+          placeholder="Buscar producto o servicio por nombre o código"
+          [(ngModel)]="busqueda"
+          (ngModelChange)="programar()"
+          (keydown.enter)="buscar(true)"
+          [disabled]="auth.demo() || ocupado()"
+        />
+        <kbd>F2</kbd>
+        @if (resultados().length) {
+          <div class="sugerencias">
+            @for (p of resultados(); track p.idProducto) {
+              <div class="sugerencia">
+                <div class="sugerencia-info">
+                  <strong>{{ p.nombre }}</strong
+                  ><small
+                    >{{ p.codigoBarras }} · Stock {{ p.stockActual }} ·
+                    {{ p.precioVenta | currency: 'MXN' : 'symbol-narrow' }}</small
+                  >
+                </div>
+                <button class="boton" [disabled]="p.stockActual < 1" (click)="agregar(p)">
+                  Agregar
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+    <div class="tabla-contenedor">
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th>Cant.</th>
+            <th>Descripción</th>
+            <th>Precio</th>
+            <th>Subtotal</th>
+            <th><span class="solo-lectura">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of ticket.lineas(); track l.producto.idProducto) {
+            <tr>
+              <td>
+                <input
+                  class="cantidad"
+                  type="number"
+                  min="1"
+                  [max]="l.producto.stockActual"
+                  step="1"
+                  [value]="l.cantidad"
+                  (change)="cantidad(l.producto.idProducto, $event)"
+                  [disabled]="ocupado()"
+                  [attr.aria-label]="'Cantidad de ' + l.producto.nombre"
+                />
+              </td>
+              <td>
+                <strong>{{ l.producto.nombre }}</strong>
+                <small class="stock-disponible">{{ l.producto.nombre.includes('Renta') ? '1 hora de servicio' : 'Tamaño carta' }}</small>
+              </td>
+              <td>{{ l.producto.precioVenta | currency: 'MXN' : 'symbol-narrow' }}</td>
+              <td>
+                <strong>{{
+                  l.producto.precioVenta * l.cantidad | currency: 'MXN' : 'symbol-narrow'
+                }}</strong>
+              </td>
+              <td>
+                <button
+                  class="quitar-linea"
+                  (click)="ticket.quitar(l.producto.idProducto)"
+                  [disabled]="ocupado()"
+                  [attr.aria-label]="'Quitar ' + l.producto.nombre"
+                >
+                  ×
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (!ticket.lineas().length) {
+        <div class="vacio">
+          <strong>Tu ticket está vacío</strong>
+          <p>Busca un producto por nombre o escanea su código.</p>
+        </div>
+      }
+    </div>
+    <div class="resumen-ticket">
+      <span>{{ ticket.lineas().length }} conceptos en el ticket</span>
+      <button
+        class="boton boton-cancelar"
+        [disabled]="!ticket.lineas().length || ocupado()"
+        (click)="cancelar()"
+      >
+        Cancelar ticket
+      </button>
+    </div>
+  </section>
+  <aside class="columna-derecha">
+    <section class="panel panel-servicios">
+      <h2>Servicios</h2>
+      <p class="descripcion-panel">Al pulsar: pide cantidad y tamaño</p>
+      <button class="servicio" type="button">
+        <strong>Copia <small>B/N</small></strong><span>Carta</span><b>$1.00</b>
+      </button>
+      <button class="servicio" type="button">
+        <strong>Impresión <small class="color">Color</small></strong><span>Carta · Doble cara</span><b>$6.00</b>
+      </button>
+      <button class="servicio" type="button">
+        <strong>Impresión <small>B/N</small></strong><span>Oficio</span><b>$2.00</b>
+      </button>
+    </section>
+    <section class="panel pago">
+      <div class="importe"><span>Subtotal</span><span>{{ ticket.total() | currency: 'MXN' : 'symbol-narrow' }}</span></div>
+      <div class="importe total"><strong>Total a pagar</strong><strong>{{ ticket.total() | currency: 'MXN' : 'symbol-narrow' }}</strong></div>
+      <label for="metodo">Método de pago</label>
+      <select id="metodo" disabled><option>En efectivo</option></select>
+      <button
+        class="boton cobrar"
+        (click)="abrirCobro()"
+        [disabled]="auth.demo() || !ticket.lineas().length || ocupado()"
+      >
+        Cobrar <span aria-hidden="true">→</span>
+      </button>
+    </section>
+  </aside>
+</div>
+</div>
+<app-modal #cobro titulo="Cobrar venta" [bloqueado]="ocupado()"
+  ><form (ngSubmit)="cobrar()">
+    <p>
+      Total a pagar: <strong>{{ ticket.total() | currency: 'MXN' : 'symbol-narrow' }}</strong>
+    </p>
+    <label class="campo"
+      >Efectivo recibido (MXN)<input
+        type="number"
+        name="recibido"
+        [(ngModel)]="recibido"
+        [min]="ticket.total()"
+        step="0.01"
+        required
+        [disabled]="ocupado()"
+    /></label>
+    <p>
+      Cambio: <strong>{{ cambio() | currency: 'MXN' : 'symbol-narrow' }}</strong>
+    </p>
+    @if (errorCobro()) {
+      <p role="alert" class="error">{{ errorCobro() }}</p>
+    }
+    <div class="acciones">
+      <button
+        type="button"
+        class="boton boton-contorno"
+        (click)="cobro.cerrar()"
+        [disabled]="ocupado()"
+      >
+        Cancelar</button
+      ><button
+        class="boton"
+        type="submit"
+        [disabled]="ocupado() || recibido === null || cambio() < 0"
+      >
+        {{ ocupado() ? 'Registrando…' : 'Confirmar cobro' }}
+      </button>
+    </div>
+  </form></app-modal
+>

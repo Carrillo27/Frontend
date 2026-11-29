@@ -1,0 +1,11 @@
+.subtitulo-pagina {
+  margin: 6px 0 24px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.reportes-panel {
+  margin-top: 24px;
+}
+.reportes-panel app-historial-ventas-diseno {
+  display: block;
+}

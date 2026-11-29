@@ -1,0 +1,178 @@
+@if (!embebido) {
+  <div class="page-title">
+    <h1>{{ titulo }}</h1>
+    <p>Consulta ventas por periodo y revisa el detalle de cada ticket.</p>
+  </div>
+  <nav class="enlaces-modulos"><a routerLink="/reportes">Volver a reportes</a><a routerLink="/caja">Caja</a></nav>
+} @else if (!soloHoy) {
+  <div class="historial-encabezado">
+    <h2>{{ titulo }}</h2>
+    <p>
+      {{
+        soloHoy
+          ? 'Solo se muestran las ventas registradas durante el día actual.'
+          : 'Consulta ventas, filtra por periodo y revisa el detalle de cada ticket.'
+      }}
+    </p>
+  </div>
+}
+@if (!soloHoy) {
+  <form class="catalog-panel filters" (ngSubmit)="buscar()">
+    <div class="filtros-rapidos" role="group" aria-label="Periodos rápidos">
+      <span class="etiqueta-filtro">Periodo:</span>
+      <button type="button" class="boton-rapido" [class.seleccionado]="periodo === 'hoy'" (click)="aplicarPeriodo('hoy')">Hoy</button>
+      <button type="button" class="boton-rapido" [class.seleccionado]="periodo === 'mes'" (click)="aplicarPeriodo('mes')">Este mes</button>
+      <button type="button" class="boton-rapido" [class.seleccionado]="periodo === 'mes-anterior'" (click)="aplicarPeriodo('mes-anterior')">Mes anterior</button>
+      <button type="button" class="boton-rapido" [class.seleccionado]="periodo === 'anio'" (click)="aplicarPeriodo('anio')">Este año</button>
+      <button type="button" class="boton-rapido" [class.seleccionado]="periodo === 'personalizado'" (click)="aplicarPeriodo('personalizado')">Personalizado</button>
+    </div>
+    <label class="field">Inicio<input type="date" name="inicio" [(ngModel)]="inicio" (change)="periodo = 'personalizado'" /></label
+    ><label class="field">Fin<input type="date" name="fin" [(ngModel)]="fin" (change)="periodo = 'personalizado'" /></label
+    ><button class="boton" [disabled]="cargando()">Buscar</button
+    ><button type="button" class="boton boton-contorno boton-reporte" (click)="generarReporte()">Generar reporte</button>
+  </form>
+}
+@if (error()) {
+  <p role="alert" class="error">{{ error() }}</p>
+}
+@if (mostrarResumen) {
+  <div class="stats" [class.stats-corte]="soloHoy">
+    @if (soloHoy) {
+      <section class="catalog-panel">
+        <small>Ventas de hoy</small>
+        <h2>{{ fechaVisible(inicio) }}</h2>
+      </section>
+      <section class="catalog-panel">
+        <small>Efectivo esperado</small>
+        <h2>{{ efectivoEsperado | currency: 'MXN' : 'symbol-narrow' }}</h2>
+      </section>
+    }
+    <section class="catalog-panel">
+      <small>Ingreso total (ventas cobradas)</small>
+      <h2>{{ ingreso | currency: 'MXN' : 'symbol-narrow' }}</h2>
+    </section>
+    <section class="catalog-panel">
+      <small>Tickets cobrados</small>
+      <h2>{{ cobradas }}</h2>
+    </section>
+    <section class="catalog-panel">
+      <small>Ticket promedio</small>
+      <h2>{{ promedio | currency: 'MXN' : 'symbol-narrow' }}</h2>
+    </section>
+  </div>
+}
+<section class="catalog-panel">
+  <div class="panel-heading">
+    <h2>Ventas</h2>
+    <small>{{ soloHoy ? fechaVisible(inicio) + ' · ' : '' }}{{ textoVentas() }}</small>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID venta</th>
+          <th>Fecha / Hora</th>
+          <th>Cobró</th>
+          <th>Método</th>
+          <th>Estado</th>
+          <th class="columna-monetaria">Total</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (v of ventasPagina(); track v.id) {
+          <tr>
+            <td>#{{ v.id }}</td>
+            <td>{{ fechaVisible(v.fecha) }} · {{ v.hora }}</td>
+            <td>{{ v.usuario }}</td>
+            <td>{{ v.metodo }}</td>
+            <td>
+              <span class="badge">{{ v.estado === 'Cobrado' ? 'Cobrada' : v.estado }}</span>
+            </td>
+            <td class="columna-monetaria">{{ v.total | currency: 'MXN' : 'symbol-narrow' }}</td>
+            <td><button class="icon-button" (click)="detalle(v, modal)">Detalles</button></td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="7">
+              {{
+                cargando()
+                  ? 'Cargando…'
+                  : real
+                    ? 'No hay ventas en este periodo.'
+                    : 'No hay ventas en este periodo.'
+              }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="table-footer paginacion-pie">
+    <span>Mostrando {{ inicioVisible() }}–{{ finVisible() }} de {{ resultados().length }} {{ resultados().length === 1 ? 'venta' : 'ventas' }}</span>
+    @if (totalPaginas() > 1) {
+      <nav class="paginacion" aria-label="Paginación del historial de ventas">
+        <button type="button" class="boton-pagina" (click)="irPagina(pagina() - 1)" [disabled]="pagina() === 1">
+          Anterior
+        </button>
+        <span>Página {{ pagina() }} de {{ totalPaginas() }}</span>
+        <button type="button" class="boton-pagina" (click)="irPagina(pagina() + 1)" [disabled]="pagina() === totalPaginas()">
+          Siguiente
+        </button>
+      </nav>
+    }
+  </div>
+</section>
+<app-modal #modal [titulo]="'Detalle de venta #' + (selected()?.id || '')">
+  @if (selected(); as venta) {
+    <div class="detail-info">
+      <div>
+        <small>Fecha / Hora</small>
+        <p>{{ fechaVisible(venta.fecha) }} · {{ venta.hora }}</p>
+      </div>
+      <div>
+        <small>Cobró</small>
+        <p>{{ venta.usuario }}</p>
+      </div>
+      <div>
+        <small>Método</small>
+        <p>{{ venta.metodo }}</p>
+      </div>
+    </div>
+    @if (detalleError()) {
+      <p role="alert" class="error">{{ detalleError() }}</p>
+    }
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Descripción</th>
+            <th>Cantidad</th>
+            <th>P. unitario</th>
+            <th>Subtotal</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of venta.items; track $index) {
+            <tr>
+              <td>{{ item.descripcion }}</td>
+              <td>{{ item.cantidad }}</td>
+              <td>{{ item.precioUnitario | currency: 'MXN' : 'symbol-narrow' }}</td>
+              <td>{{ item.importe | currency: 'MXN' : 'symbol-narrow' }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4">Cargando detalle…</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="form-actions">
+      <strong>Total: {{ venta.total | currency: 'MXN' : 'symbol-narrow' }}</strong
+      ><button class="boton" disabled title="La impresión se conectará al ticket real">
+        Imprimir ticket</button
+      ><button class="boton boton-contorno" (click)="modal.cerrar()">Cerrar</button>
+    </div>
+  }
+</app-modal>

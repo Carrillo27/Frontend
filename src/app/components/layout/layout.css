@@ -1,0 +1,397 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  --altura-header: 68px;
+}
+
+.app-shell {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  min-height: calc(100vh - var(--altura-header));
+  background: var(--fondo, #f3f6f3);
+  transition: grid-template-columns 180ms ease;
+}
+
+.app-shell.menu-colapsado {
+  grid-template-columns: 54px minmax(0, 1fr);
+}
+
+.menu-lateral {
+  position: sticky;
+  top: var(--altura-header);
+  height: calc(100vh - var(--altura-header));
+  overflow-y: auto;
+  background: #fff;
+  border-right: 1px solid var(--borde, #dce6df);
+  box-shadow: 4px 0 18px #203b3108;
+  z-index: 2;
+}
+
+.fondo-menu {
+  display: none;
+}
+
+.menu-cabecera {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 12px;
+  border-bottom: 1px solid #e9efeb;
+}
+
+.minimizar-menu {
+  display: grid;
+  place-items: center;
+  flex: 0 0 28px;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--borde, #dce6df);
+  border-radius: 8px;
+  color: var(--verde, #307663);
+  background: white;
+  cursor: pointer;
+  font-size: 10px;
+}
+
+.icono-ocultar {
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+}
+
+.minimizar-menu:hover {
+  background: #edf4ef;
+}
+
+.titulo-menu {
+  color: var(--muted, #71847b);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+
+.datos-usuario {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.datos-usuario strong,
+.texto-modulo strong {
+  display: block;
+  overflow: hidden;
+  color: var(--texto, #29443c);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted, #71847b);
+  font-size: 10px;
+}
+
+.etiqueta {
+  margin: 16px 16px 6px;
+  color: var(--muted, #71847b);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.navegacion-modulos a {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 7px 11px;
+  color: var(--texto, #29443c);
+  text-decoration: none;
+  border-bottom: 1px solid #eef2ef;
+}
+
+.icono-modulo {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  object-fit: contain;
+  margin-right: 8px;
+}
+
+.navegacion-modulos a:hover,
+.navegacion-modulos a.activo {
+  background: #f0f6f2;
+}
+
+.navegacion-modulos a.activo {
+  box-shadow: inset 3px 0 var(--verde, #307663);
+}
+
+.texto-modulo {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-shell.menu-colapsado .menu-cabecera {
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 5px;
+}
+
+.app-shell.menu-colapsado .minimizar-menu {
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0;
+}
+
+.app-shell.menu-colapsado .texto-modulo {
+  display: none;
+}
+
+.app-shell.menu-colapsado .navegacion-modulos a {
+  min-height: 45px;
+  justify-content: center;
+  padding: 7px 3px;
+}
+
+.app-shell.menu-colapsado .icono-modulo {
+  width: 18px;
+  height: 18px;
+  flex-basis: 18px;
+  margin: 0;
+}
+
+.app-contenido {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: calc(100vh - var(--altura-header));
+}
+
+.barra-superior {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  width: 100%;
+  min-height: var(--altura-header);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 4px clamp(12px, 2vw, 24px);
+  background: #f7f2e6;
+  border-top: 3px solid #173e31;
+  border-bottom: 1px solid #e5dbc8;
+  box-shadow: 0 2px 12px #5d49301a;
+}
+
+.marca-papeleria {
+  display: inline-flex;
+  align-items: center;
+  grid-column: 2;
+  justify-self: center;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.logo-papeleria {
+  display: block;
+  width: 260px;
+  height: 54px;
+  object-fit: contain;
+  object-position: center center;
+}
+
+.acciones-superiores {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  grid-column: 3;
+  justify-self: end;
+}
+
+.acciones-superiores .datos-usuario {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 190px;
+}
+
+.identidad-usuario {
+  min-width: 0;
+}
+
+.identidad-usuario strong,
+.identidad-usuario small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.identidad-usuario strong {
+  display: block;
+  color: var(--texto, #29443c);
+  font-size: 12px;
+}
+
+.identidad-usuario small {
+  margin-top: 2px;
+}
+
+.avatar-usuario {
+  position: relative;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #dceee5;
+}
+
+.avatar-usuario::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 10px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #3f876f;
+}
+
+.avatar-usuario::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  bottom: 5px;
+  width: 18px;
+  height: 9px;
+  border-radius: 12px 12px 8px 8px;
+  background: #3f876f;
+}
+
+.espacio-venta {
+  flex: 1;
+  width: 100%;
+  max-width: 1400px;
+  min-width: 0;
+  align-self: center;
+  padding: 14px clamp(12px, 2vw, 24px);
+}
+
+.pie {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 28px;
+  background: #edf4ef;
+  color: var(--muted, #71847b);
+  font-size: 11px;
+}
+
+@media (max-width: 760px) {
+  :host {
+    --altura-header: 64px;
+  }
+
+  .app-shell {
+    grid-template-columns: 210px minmax(0, 1fr);
+  }
+
+  .app-shell.menu-colapsado {
+    grid-template-columns: 50px minmax(0, 1fr);
+  }
+
+  .barra-superior {
+    padding: 3px 10px;
+  }
+
+  .logo-papeleria {
+    width: 230px;
+    height: 50px;
+  }
+
+  .espacio-venta {
+    padding: 18px 12px;
+  }
+}
+
+@media (max-width: 520px) {
+  :host {
+    --altura-header: 58px;
+  }
+
+  .app-shell {
+    grid-template-columns: 60px minmax(0, 1fr);
+  }
+
+  .app-shell:not(.menu-colapsado) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .menu-lateral {
+    position: fixed;
+    left: 0;
+    top: var(--altura-header);
+    height: calc(100vh - var(--altura-header));
+    width: 50px;
+    z-index: 5;
+  }
+
+  .app-shell:not(.menu-colapsado) .menu-lateral {
+    width: min(236px, calc(100vw - 48px));
+    box-shadow: 8px 0 32px #203b3120;
+  }
+
+  .app-shell.menu-colapsado .minimizar-menu {
+    width: 22px;
+    min-width: 22px;
+    height: 22px;
+  }
+
+  .app-shell.menu-colapsado .icono-ocultar {
+    width: 12px;
+    height: 12px;
+  }
+
+  .fondo-menu {
+    display: block;
+    position: fixed;
+    inset: var(--altura-header) 0 0;
+    z-index: 4;
+    border: 0;
+    background: #15251d55;
+  }
+
+  .app-contenido {
+    grid-column: 2;
+  }
+
+  .app-shell:not(.menu-colapsado) .app-contenido {
+    grid-column: 1;
+  }
+
+  .acciones-superiores {
+    gap: 8px;
+  }
+
+  .barra-superior {
+    padding: 3px 7px;
+  }
+
+  .logo-papeleria {
+    width: 180px;
+    height: 48px;
+  }
+
+  .acciones-superiores .datos-usuario {
+    max-width: 116px;
+  }
+
+  .pie {
+    padding: 12px;
+  }
+}

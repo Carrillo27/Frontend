@@ -1,0 +1,183 @@
+<section class="catalog-panel">
+  <div class="panel-heading">
+    <div>
+      <h2>{{ config().panel }}</h2>
+      <small>{{ rows().length }} registros</small>
+    </div>
+    <button class="add" (click)="open(editor)" [attr.aria-label]="config().modal">Agregar</button>
+  </div>
+  <div class="search">
+    <input
+      aria-label="Buscar registros"
+      [(ngModel)]="query"
+      (ngModelChange)="pagina.set(1)"
+      placeholder="Buscar por nombre o código…"
+    />
+    @if (config().panel === 'Productos registrados') {
+      <select aria-label="Filtrar categoría" [(ngModel)]="filter" (ngModelChange)="pagina.set(1)">
+        <option value="">Todas las categorías</option>
+        @for (op of campos()[2].options; track op) {
+          <option>{{ op }}</option>
+        }
+      </select>
+    }
+    <button class="boton" type="button" (click)="pagina.set(1)">Buscar</button>
+  </div>
+  @if (error()) {
+    <p role="alert" class="error">{{ error() }}</p>
+  }
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          @for (f of columns(); track f.key) {
+            <th>{{ f.label }}</th>
+          }
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of visible(); track row.id) {
+          <tr>
+            @for (f of columns(); track f.key) {
+              <td (dblclick)="f.key === 'precio' ? open(editor, row) : null">
+                @if (f.key === 'estado') {
+                  <button
+                    class="switch"
+                    role="switch"
+                    [attr.aria-checked]="row.fila[f.key] === 'Activo'"
+                    [class.off]="row.fila[f.key] !== 'Activo'"
+                    (click)="toggle(row)"
+                    [attr.aria-label]="'Cambiar estado de ' + (row.fila['nombre'] ?? row.fila['codigo'] ?? '')"
+                  >
+                    <span></span>
+                  </button>
+                } @else {
+                  {{ row.fila[f.key] }}
+                }
+              </td>
+            }
+            <td>
+              <button class="icon-button" (click)="open(editor, row)" aria-label="Editar registro">
+                Editar
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td [attr.colspan]="columns().length + 1">
+              {{ cargando() ? 'Cargando…' : 'No hay resultados para esta búsqueda.' }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="table-footer paginacion-pie">
+    <span>Mostrando {{ inicioVisible() }}–{{ finVisible() }} de {{ totalFiltrados() }} registros</span>
+    @if (totalPaginas() > 1) {
+      <nav class="paginacion" aria-label="Paginación de registros">
+        <button type="button" class="boton-pagina" (click)="irPagina(pagina() - 1)" [disabled]="pagina() === 1">
+          Anterior
+        </button>
+        <span>Página {{ pagina() }} de {{ totalPaginas() }}</span>
+        <button type="button" class="boton-pagina" (click)="irPagina(pagina() + 1)" [disabled]="pagina() === totalPaginas()">
+          Siguiente
+        </button>
+      </nav>
+    }
+  </div>
+  <aside class="tip">{{ config().note }}</aside>
+  @if (message()) {
+    <p role="status" class="local-message">{{ message() }}</p>
+  }
+</section>
+<app-modal
+  #editor
+  [titulo]="!editing ? config().modal : 'Editar ' + config().panel"
+  [bloqueado]="guardando()"
+>
+  <form (ngSubmit)="save(editor)">
+    <div class="form-fields">
+      @for (f of camposFormulario(); track f.key) {
+        @if (f.kind === 'radio') {
+          <fieldset class="field">
+            <legend>{{ f.label }}</legend>
+            <div class="choices">
+              @for (op of f.options; track op) {
+                <label
+                  ><input
+                    type="radio"
+                    [name]="f.key"
+                    [value]="op"
+                    [(ngModel)]="draft[f.key]"
+                    [disabled]="bloqueado(f)"
+                    required
+                  />{{ op }}</label
+                >
+              }
+            </div>
+          </fieldset>
+        } @else if (f.kind === 'checkbox') {
+          <label class="check-field"
+            ><input
+              type="checkbox"
+              [name]="f.key"
+              [ngModel]="draft[f.key] === 'Sí'"
+              (ngModelChange)="draft[f.key] = $event ? 'Sí' : 'No'"
+            />{{ f.label }}</label
+          >
+        } @else {
+          <label class="field"
+            >{{ f.label }}
+            @if (f.ayuda) {
+              <small class="muted ayuda-campo">{{ f.ayuda }}</small>
+            }
+            @if (f.kind === 'select') {
+              <select
+                [name]="f.key"
+                [(ngModel)]="draft[f.key]"
+                [disabled]="bloqueado(f)"
+                required
+              >
+                @for (op of f.options; track op) {
+                  <option>{{ op }}</option>
+                }
+              </select>
+            } @else if (f.kind === 'textarea') {
+              <textarea
+                [name]="f.key"
+                [(ngModel)]="draft[f.key]"
+                maxlength="250"
+                rows="3"
+              ></textarea>
+            } @else {
+              <input
+                [type]="f.kind"
+                [name]="f.key"
+                [(ngModel)]="draft[f.key]"
+                [required]="f.kind !== 'password' || !editing"
+                [disabled]="bloqueado(f)"
+                [min]="f.kind === 'number' ? 0 : null"
+                [step]="f.kind === 'number' ? (f.paso ?? '0.01') : null"
+                maxlength="150"
+                [placeholder]="f.placeholder ?? ''"
+                [attr.pattern]="f.patron ?? null"
+                [autocomplete]="f.kind === 'password' ? 'new-password' : 'off'"
+              />
+            }
+          </label>
+        }
+      }
+    </div>
+    @if (errorFormulario()) {
+      <p role="alert" class="error">{{ errorFormulario() }}</p>
+    }
+    <div class="form-actions">
+      <button type="button" class="boton boton-contorno" (click)="editor.cerrar()">Cancelar</button
+      ><button class="boton" [disabled]="guardando()">
+        {{ guardando() ? 'Guardando…' : 'Guardar' }}
+      </button>
+    </div>
+  </form></app-modal
+>

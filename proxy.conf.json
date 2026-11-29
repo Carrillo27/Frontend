@@ -1,0 +1,10 @@
+{
+  "/papeleria-api/**": {
+    "target": "https://papeleria-api-fqtn.onrender.com",
+    "secure": true,
+    "changeOrigin": true,
+    "cookieDomainRewrite": {
+      "*": ""
+    }
+  }
+}

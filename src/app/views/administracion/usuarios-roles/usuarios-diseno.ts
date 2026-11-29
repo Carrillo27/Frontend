@@ -1,0 +1,114 @@
+import { Catalogo } from '../../../components/catalogo/catalogo';
+import {
+  activo,
+  conexionRest,
+  opcional,
+  texto,
+} from '../../../components/catalogo/conexion-rest';
+
+export const usuariosDiseno: Catalogo = {
+  title: 'Administración',
+  subtitle: 'Administra usuarios, sus roles y los catálogos de la sucursal.',
+  panel: 'Usuarios',
+  modal: 'Nuevo usuario',
+  note: 'Gestiona el acceso de tu equipo. Asigna un rol a cada usuario.',
+  fields: [
+    {
+      key: 'nombre',
+      label: 'Nombre(s)',
+      kind: 'text',
+      options: [],
+    },
+    {
+      key: 'apellidos',
+      label: 'Apellidos',
+      kind: 'text',
+      options: [],
+    },
+    {
+      key: 'usuario',
+      label: 'Username',
+      kind: 'text',
+      options: [],
+      soloAlta: true,
+    },
+    {
+      key: 'clave',
+      label: 'Contraseña',
+      kind: 'password',
+      options: [],
+    },
+    {
+      key: 'rol',
+      label: 'Rol',
+      kind: 'radio',
+      options: ['Administrador', 'Cajero'],
+    },
+  ],
+  rows: [
+    {
+      nombre: 'María',
+      apellidos: 'López',
+      usuario: 'mlopez',
+      clave: '',
+      rol: 'Administrador',
+    },
+    {
+      nombre: 'Carlos',
+      apellidos: 'Díaz',
+      usuario: 'cdiaz',
+      clave: '',
+      rol: 'Cajero',
+    },
+  ],
+  conexion: (api) => {
+    // La pantalla elige el rol por nombre; la API necesita su identificador.
+    const roles = new Map<string, number>();
+    const base = conexionRest(api, {
+      ruta: 'usuarios',
+      id: 'idUsuario',
+      campoEstado: 'activo',
+      opciones: {
+        rol: async () => {
+          const lista = await api.get<{ idRol: number; nombre: string }[]>('roles');
+          roles.clear();
+          lista.forEach((r) => roles.set(r.nombre, r.idRol));
+          return lista.map((r) => r.nombre);
+        },
+      },
+      aFila: (r) => ({
+        nombre: texto(r.nombres),
+        apellidos: [r.apellidoPaterno, r.apellidoMaterno].filter(Boolean).join(' '),
+        usuario: texto(r.username),
+        clave: '',
+        rol: texto(r.rol),
+        estado: activo(r.activo),
+      }),
+      aCuerpo: (f) => {
+        const idRol = roles.get(f['rol'] ?? '');
+        if (idRol === undefined) throw new Error('Elige un rol.');
+        // Primer apellido = paterno; lo demás = materno.
+        const [paterno, ...resto] = (f['apellidos'] ?? '').trim().split(/\s+/);
+        return {
+          username: f['usuario'],
+          contrasena: f['clave'],
+          nombres: f['nombre'],
+          apellidoPaterno: paterno,
+          apellidoMaterno: opcional(resto.join(' ')),
+          idRol,
+        };
+      },
+    });
+    return {
+      ...base,
+      async guardar(fila, registro) {
+        await base.guardar(fila, registro);
+        // Al editar, la contraseña solo cambia si se escribió una nueva.
+        if (registro && fila['clave']) {
+          await api.put(`usuarios/${registro.id}/contrasena`, { contrasena: fila['clave'] });
+        }
+      },
+    };
+  },
+};
+
