@@ -174,14 +174,14 @@
 
 .venta-pagina .equipos-grid {
   gap: 6px;
-  flex: 1;
-  min-height: 0;
-  grid-auto-rows: minmax(58px, 1fr);
-  align-content: stretch;
+  flex: 0 0 auto;
+  grid-auto-rows: 78px;
+  align-content: start;
 }
 
 .venta-pagina .equipo {
-  min-height: 58px;
+  height: 78px;
+  min-height: 78px;
   padding: 7px 6px;
   border-radius: 8px;
   font-size: 11px;
