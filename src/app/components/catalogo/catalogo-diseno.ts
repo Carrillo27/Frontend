@@ -38,7 +38,7 @@ export class CatalogoDiseno implements OnInit {
       return;
     }
     this.conexion = cfg.conexion(this.api);
-    // Si la API permite activar o desactivar, la tabla muestra el interruptor de estado.
+    // Si la API permite activar o desactivar, la tabla conserva el interruptor de estado.
     if (this.conexion.estado && !this.campos().some((c) => c.key === 'estado')) {
       this.campos.update((c) => [
         ...c,
@@ -199,6 +199,25 @@ export class CatalogoDiseno implements OnInit {
       await this.conexion.estado(registro, activo);
       this.message.set('Estado actualizado.');
       await this.cargar();
+    } catch (e) {
+      this.error.set(mensajeError(e));
+    }
+  }
+
+  async eliminar(registro: Registro) {
+    const nombre = registro.fila['empresa'] ?? registro.fila['nombre'] ?? registro.fila['username'] ?? 'este registro';
+    if (!confirm(`¿Eliminar ${nombre}?`)) return;
+    this.message.set('');
+    this.error.set('');
+    try {
+      if (this.conexion?.estado) {
+        // El backend actual no borra físicamente catálogos: se marca como inactivo.
+        await this.conexion.estado(registro, false);
+      } else if (this.conexion && !this.auth.demo()) {
+        throw new Error('El backend todavía no permite eliminar este tipo de registro.');
+      }
+      this.rows.update((rows) => rows.filter((row) => row.id !== registro.id));
+      this.message.set('Registro eliminado.');
     } catch (e) {
       this.error.set(mensajeError(e));
     }

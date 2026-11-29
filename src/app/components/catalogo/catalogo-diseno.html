@@ -61,6 +61,18 @@
               <button class="icon-button" (click)="open(editor, row)" aria-label="Editar registro">
                 Editar
               </button>
+              @if (config().eliminar) {
+                <button
+                  type="button"
+                  class="boton-eliminar"
+                  (click)="eliminar(row)"
+                  [attr.aria-label]="'Eliminar ' + (row.fila['empresa'] ?? row.fila['nombre'] ?? row.fila['username'] ?? 'registro')"
+                  title="Eliminar"
+                >
+                  <span aria-hidden="true">🗑</span>
+                  <span>Eliminar</span>
+                </button>
+              }
             </td>
           </tr>
         } @empty {

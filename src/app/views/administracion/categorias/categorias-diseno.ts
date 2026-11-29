@@ -7,6 +7,7 @@ import {
 } from '../../../components/catalogo/conexion-rest';
 
 export const categoriasDiseno: Catalogo = {
+  eliminar: true,
   title: 'Administración',
   subtitle: 'Administra tus categorías de productos.',
   panel: 'Categorías',

@@ -7,6 +7,7 @@ import {
 } from '../../components/catalogo/conexion-rest';
 
 export const productosDiseno: Catalogo = {
+  eliminar: true,
   title: 'Productos',
   subtitle: 'Administra los productos, precios y existencias.',
   panel: 'Productos registrados',

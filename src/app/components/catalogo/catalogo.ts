@@ -39,6 +39,8 @@ export interface Catalogo {
   panel: string;
   modal: string;
   note: string;
+  /** Muestra una acción de eliminación en las filas. */
+  eliminar?: boolean;
   fields: Campo[];
   /** Datos de muestra: se usan solo en el modo demostración (sin sesión real). */
   rows: Record<string, string>[];

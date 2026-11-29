@@ -7,6 +7,7 @@ import {
 } from '../../../components/catalogo/conexion-rest';
 
 export const usuariosDiseno: Catalogo = {
+  eliminar: true,
   title: 'Administración',
   subtitle: 'Administra usuarios, sus roles y los catálogos de la sucursal.',
   panel: 'Usuarios',

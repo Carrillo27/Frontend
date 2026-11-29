@@ -2,6 +2,7 @@ import { Catalogo } from '../../../components/catalogo/catalogo';
 import { conexionRest, opcional, texto } from '../../../components/catalogo/conexion-rest';
 
 export const equiposComputoDiseno: Catalogo = {
+  eliminar: true,
   title: 'Administración',
   subtitle: 'Administra tus equipos de cómputo.',
   panel: 'Equipos de cómputo',

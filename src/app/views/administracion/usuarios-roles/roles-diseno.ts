@@ -1,6 +1,7 @@
 import { Catalogo, Conexion } from '../../../components/catalogo/catalogo';
 
 export const rolesDiseno: Catalogo = {
+  eliminar: true,
   title: 'Roles',
   subtitle: '',
   panel: 'Roles',

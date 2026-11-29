@@ -2,6 +2,7 @@ import { Catalogo } from '../../../components/catalogo/catalogo';
 import { activo, conexionRest, siNo, texto } from '../../../components/catalogo/conexion-rest';
 
 export const metodosPagoDiseno: Catalogo = {
+  eliminar: true,
   title: 'Administración',
   subtitle: 'Configura las formas de pago aceptadas.',
   panel: 'Métodos de pago',

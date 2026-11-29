@@ -158,6 +158,28 @@ td {
   padding: 8px;
   cursor: pointer;
 }
+.boton-eliminar {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 6px;
+  padding: 8px;
+  border: 1px solid #e7b8b3;
+  border-radius: 6px;
+  background: #fff8f7;
+  color: #b33d35;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+}
+.boton-eliminar:hover {
+  background: #fde8e5;
+  border-color: #d98982;
+}
+.boton-eliminar span:first-child {
+  font-size: 14px;
+  line-height: 1;
+}
 .dual {
   display: grid;
   grid-template-columns: 3fr 2fr;

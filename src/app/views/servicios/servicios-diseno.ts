@@ -2,6 +2,7 @@ import { Catalogo } from '../../components/catalogo/catalogo';
 import { conexionRest, numero, siNo, texto } from '../../components/catalogo/conexion-rest';
 
 export const serviciosDiseno: Catalogo = {
+  eliminar: true,
   title: 'Configuración de servicios',
   subtitle: 'Administra tus servicios y sus precios vigentes.',
   panel: 'Servicios',

@@ -7,6 +7,7 @@ export const proveedoresDiseno: Catalogo = {
   panel: 'Proveedores registrados',
   modal: 'Agregar nuevo proveedor',
   note: 'Mantén actualizados los datos de contacto de tus proveedores.',
+  eliminar: true,
   fields: [
     {
       key: 'empresa',
