@@ -41,9 +41,12 @@
           (click)="seleccionarEquipo(e)"
           [attr.aria-label]="(e.estadoActual === 'En uso' ? 'Administrar ' : 'Ocupar ') + 'PC ' + e.numeroEquipo"
         >
-          <span class="equipo-nombre"><i class="monitor" aria-hidden="true"></i>PC {{ e.numeroEquipo.toString().padStart(2, '0') }}</span>
+          <span class="equipo-nombre"><span><i class="monitor" aria-hidden="true"></i>PC {{ e.numeroEquipo.toString().padStart(2, '0') }}</span>@if (e.estadoActual === 'En uso') {<b class="equipo-cronometro" title="Tiempo restante">{{ tiempoRestanteCorto(e) }}</b>}</span>
           <span>{{ e.estadoActual === 'En uso' ? 'En uso' : e.estadoActual === 'Sin servicio' ? 'Sin servicio' : 'Disponible' }}</span>
-          <small>{{ e.estadoActual === 'En uso' ? tiempoUsoTexto(e) : e.estadoActual === 'Sin servicio' ? 'Fuera de línea' : 'Sin sesión · pulsa para ocupar' }}</small>
+          <small>{{ e.estadoActual === 'En uso' ? 'Tiempo activo' : e.estadoActual === 'Sin servicio' ? 'Fuera de línea' : 'Sin sesión · pulsa para ocupar' }}</small>
+          @if (equipoSeleccionado() === e.numeroEquipo && e.estadoActual !== 'Sin servicio') {
+            <small>Ocupar / administrar</small>
+          }
         </button>
       }
     </div>

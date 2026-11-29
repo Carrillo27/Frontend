@@ -11,6 +11,7 @@ interface Equipo {
   estadoActual: string;
   tarifaPorHora?: number;
   tiempoUsoMinutos?: number;
+  tiempoRestanteMinutos?: number;
 }
 @Component({
   imports: [CurrencyPipe, FormsModule, Modal],
@@ -38,6 +39,8 @@ export class Venta implements OnDestroy {
   rentaAccion = signal<'ocupar' | 'ampliar'>('ocupar');
   rentaMinutos = 60;
   private rentasLocales = signal<Record<number, { inicio: number; minutos: number }>>({});
+  private reloj = signal(Date.now());
+  private relojInterval?: ReturnType<typeof setInterval>;
   readonly tiemposRenta = [30, 60, 90, 120, 180];
   readonly tarifaRentaPredeterminada = 20;
   readonly fechaActual = new Intl.DateTimeFormat('es-MX', {
@@ -46,6 +49,7 @@ export class Venta implements OnDestroy {
     year: 'numeric',
   }).format(new Date());
   constructor() {
+    this.relojInterval = setInterval(() => this.reloj.set(Date.now()), 60_000);
     void this.cargarEquipos();
   }
   private async cargarEquipos() {
@@ -101,6 +105,7 @@ export class Venta implements OnDestroy {
     return Math.round((this.tarifaEquipo(this.rentaEquipo()) * this.rentaMinutos) / 60 * 100) / 100;
   }
   tiempoUso(equipo: Equipo) {
+    this.reloj();
     const local = this.rentasLocales()[equipo.idEquipo];
     if (local) return Math.max(0, Math.floor((Date.now() - local.inicio) / 60000));
     return Number(equipo.tiempoUsoMinutos || 0);
@@ -109,6 +114,31 @@ export class Venta implements OnDestroy {
     const minutos = this.tiempoUso(equipo);
     if (!minutos) return 'Tiempo activo';
     return `En uso · ${String(Math.floor(minutos / 60)).padStart(2, '0')}:${String(minutos % 60).padStart(2, '0')} h`;
+  }
+  tiempoRestante(equipo: Equipo) {
+    this.reloj();
+    const local = this.rentasLocales()[equipo.idEquipo];
+    if (local) {
+      const transcurridos = Math.floor((Date.now() - local.inicio) / 60000);
+      return Math.max(0, local.minutos - transcurridos);
+    }
+    return typeof equipo.tiempoRestanteMinutos === 'number' ? Math.max(0, equipo.tiempoRestanteMinutos) : null;
+  }
+  tiempoRestanteTexto(equipo: Equipo) {
+    const minutos = this.tiempoRestante(equipo);
+    if (minutos === null) return 'Tiempo restante · —';
+    if (minutos === 0) return 'Tiempo agotado';
+    const horas = Math.floor(minutos / 60);
+    const restantes = minutos % 60;
+    return horas ? `Restan ${horas} h ${restantes ? `${restantes} min` : ''}`.trim() : `Restan ${minutos} min`;
+  }
+  tiempoRestanteCorto(equipo: Equipo) {
+    const minutos = this.tiempoRestante(equipo);
+    if (minutos === null) return '—';
+    if (minutos === 0) return '0 min';
+    const horas = Math.floor(minutos / 60);
+    const restantes = minutos % 60;
+    return horas ? `${horas}:${String(restantes).padStart(2, '0')} h` : `${minutos} min`;
   }
   equiposPorEstado(estado: string) {
     return this.equipos().filter((equipo) => equipo.estadoActual === estado).length;
@@ -122,13 +152,16 @@ export class Venta implements OnDestroy {
         item.idEquipo === equipo.idEquipo ? { ...item, estadoActual: 'En uso' } : item,
       ),
     );
-    this.rentasLocales.update((rentas) => ({
-      ...rentas,
-      [equipo.idEquipo]: {
-        inicio: Date.now(),
-        minutos: (rentas[equipo.idEquipo]?.minutos || 0) + this.rentaMinutos,
-      },
-    }));
+    this.rentasLocales.update((rentas) => {
+      const anterior = rentas[equipo.idEquipo];
+      return {
+        ...rentas,
+        [equipo.idEquipo]: {
+          inicio: anterior?.inicio ?? Date.now(),
+          minutos: (anterior?.minutos || 0) + this.rentaMinutos,
+        },
+      };
+    });
     if (this.auth.demo()) this.agregarRentaDemo(equipo, costo);
     this.rentaModal().cerrar(true);
   }
@@ -263,6 +296,7 @@ export class Venta implements OnDestroy {
   }
   ngOnDestroy() {
     clearTimeout(this.timer);
+    if (this.relojInterval) clearInterval(this.relojInterval);
     this.secuencia++;
   }
 }

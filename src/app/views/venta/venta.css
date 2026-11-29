@@ -208,9 +208,31 @@
 }
 
 .venta-pagina .equipo-nombre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 4px;
   margin-bottom: 3px;
   font-size: 11px;
+}
+
+.venta-pagina .equipo-nombre > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.venta-pagina .equipo-cronometro {
+  flex: 0 0 auto;
+  padding: 2px 5px;
+  border: 1px solid #8ebba9;
+  border-radius: 5px;
+  background: #eef8f2;
+  color: #1e684f;
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .venta-pagina .equipo small {
@@ -238,21 +260,6 @@
 
 .venta-pagina .equipo:not(:disabled) {
   cursor: pointer;
-}
-
-.venta-pagina .equipo:not(:disabled)::after {
-  content: 'Ocupar / administrar';
-  display: block;
-  margin-top: 4px;
-  color: var(--verde);
-  font-size: 8px;
-  opacity: 0;
-  transition: opacity 0.15s ease;
-}
-
-.venta-pagina .equipo:not(:disabled):hover::after,
-.venta-pagina .equipo.seleccionado::after {
-  opacity: 1;
 }
 
 .renta-modal-info {
