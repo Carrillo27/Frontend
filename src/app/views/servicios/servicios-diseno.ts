@@ -1,5 +1,12 @@
 import { Catalogo } from '../../components/catalogo/catalogo';
-import { activo, conexionRest, numero, siNo, texto } from '../../components/catalogo/conexion-rest';
+import {
+  activo,
+  conexionRest,
+  numero,
+  patronNombre,
+  siNo,
+  texto,
+} from '../../components/catalogo/conexion-rest';
 
 export const serviciosDiseno: Catalogo = {
   eliminar: true,
@@ -12,8 +19,11 @@ export const serviciosDiseno: Catalogo = {
     {
       key: 'tipo',
       label: 'Tipo de servicio',
-      kind: 'select',
-      options: ['Copia', 'Impresión', 'Engargolado'],
+      kind: 'text',
+      options: [],
+      patron: patronNombre,
+      ayuda: 'Usa únicamente letras y espacios; se aceptan acentos.',
+      placeholder: 'Ej. Renta de cómputo',
     },
     {
       key: 'color',

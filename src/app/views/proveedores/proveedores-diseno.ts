@@ -1,5 +1,5 @@
 import { Catalogo } from '../../components/catalogo/catalogo';
-import { conexionRest, opcional, texto } from '../../components/catalogo/conexion-rest';
+import { conexionRest, opcional, patronNombre, texto } from '../../components/catalogo/conexion-rest';
 
 export const proveedoresDiseno: Catalogo = {
   title: 'Compras y Proveedores',
@@ -22,8 +22,9 @@ export const proveedoresDiseno: Catalogo = {
       label: 'Persona de contacto',
       kind: 'text',
       options: [],
-      ayuda: 'Nombre completo de la persona con quien tratamos.',
+      ayuda: 'Usa únicamente letras y espacios; se aceptan acentos.',
       placeholder: 'Ej. Juan Pérez López',
+      patron: patronNombre,
     },
     {
       key: 'telefono',

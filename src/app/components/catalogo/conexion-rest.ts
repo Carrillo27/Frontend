@@ -45,6 +45,8 @@ export function conexionRest(api: Api, o: OpcionesRest): Conexion {
 export const activo = (valor: boolean) => (valor ? 'Activo' : 'Inactivo');
 export const siNo = (valor: boolean) => (valor ? 'Sí' : 'No');
 export const texto = (valor: unknown) => (valor == null ? '' : String(valor));
+/** Solo letras latinas (incluye acentos) separadas por espacios. */
+export const patronNombre = '[A-Za-zÀ-ÖØ-öø-ÿ]+(?:[ ]+[A-Za-zÀ-ÖØ-öø-ÿ]+)*';
 /** Texto vacío -> null, para los campos opcionales de la API. */
 export const opcional = (valor: string | undefined) => (valor?.trim() ? valor.trim() : null);
 export const numero = (valor: string | undefined) => Number(valor);

@@ -3,6 +3,7 @@ import {
   activo,
   conexionRest,
   opcional,
+  patronNombre,
   texto,
 } from '../../../components/catalogo/conexion-rest';
 
@@ -19,12 +20,16 @@ export const usuariosDiseno: Catalogo = {
       label: 'Nombre(s)',
       kind: 'text',
       options: [],
+      patron: patronNombre,
+      ayuda: 'Usa únicamente letras y espacios; se aceptan acentos.',
     },
     {
       key: 'apellidos',
       label: 'Apellidos',
       kind: 'text',
       options: [],
+      patron: patronNombre,
+      ayuda: 'Usa únicamente letras y espacios; se aceptan acentos.',
     },
     {
       key: 'usuario',
