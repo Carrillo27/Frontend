@@ -1,5 +1,5 @@
 import { Catalogo } from '../../components/catalogo/catalogo';
-import { conexionRest, numero, siNo, texto } from '../../components/catalogo/conexion-rest';
+import { activo, conexionRest, numero, siNo, texto } from '../../components/catalogo/conexion-rest';
 
 export const serviciosDiseno: Catalogo = {
   eliminar: true,
@@ -74,6 +74,7 @@ export const serviciosDiseno: Catalogo = {
         tamano: texto(r.tamano),
         doble: siNo(r.dobleCara),
         precio: Number(r.precioVigente).toFixed(2),
+        estado: activo(r.activo),
       }),
       aCuerpo: (f) => ({
         tipoServicio: f['tipo'],

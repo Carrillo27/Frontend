@@ -4,7 +4,9 @@
       <h2>{{ config().panel }}</h2>
       <small>{{ rows().length }} registros</small>
     </div>
-    <button class="add" (click)="open(editor)" [attr.aria-label]="config().modal">Agregar</button>
+    @if (config().crear !== false) {
+      <button class="add" (click)="open(editor)" [attr.aria-label]="config().modal">Agregar</button>
+    }
   </div>
   <div class="search">
     <input

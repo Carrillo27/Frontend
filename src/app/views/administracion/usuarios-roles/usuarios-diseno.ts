@@ -43,7 +43,7 @@ export const usuariosDiseno: Catalogo = {
       key: 'rol',
       label: 'Rol',
       kind: 'radio',
-      options: ['Administrador', 'Cajero'],
+      options: ['Administrador', 'Trabajador'],
     },
   ],
   rows: [
@@ -59,7 +59,7 @@ export const usuariosDiseno: Catalogo = {
       apellidos: 'Díaz',
       usuario: 'cdiaz',
       clave: '',
-      rol: 'Cajero',
+      rol: 'Trabajador',
     },
   ],
   conexion: (api) => {

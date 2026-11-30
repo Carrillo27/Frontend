@@ -66,6 +66,14 @@ export class Api {
       }),
     );
   }
+  delete<T>(ruta: string) {
+    return firstValueFrom(
+      this.http.delete<T>(this.base + ruta, {
+        headers: { 'X-POS-Request': '1' },
+        withCredentials: true,
+      }),
+    );
+  }
   productos(busqueda: string) {
     return this.get<Producto[]>('productos?busqueda=' + encodeURIComponent(busqueda));
   }

@@ -29,6 +29,7 @@ export interface Conexion {
   listar(): Promise<Registro[]>;
   guardar(fila: Record<string, string>, registro?: Registro): Promise<void>;
   estado?(registro: Registro, activo: boolean): Promise<void>;
+  eliminar?(registro: Registro): Promise<void>;
   /** Opciones dinámicas para campos select o radio, por clave de campo. */
   opciones?: Record<string, () => Promise<string[]>>;
 }
@@ -41,6 +42,8 @@ export interface Catalogo {
   note: string;
   /** Muestra una acción de eliminación en las filas. */
   eliminar?: boolean;
+  /** Oculta el alta cuando el catálogo debe limitarse a registros predefinidos. */
+  crear?: boolean;
   fields: Campo[];
   /** Datos de muestra: se usan solo en el modo demostración (sin sesión real). */
   rows: Record<string, string>[];

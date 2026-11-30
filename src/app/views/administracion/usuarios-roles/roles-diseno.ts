@@ -2,6 +2,7 @@ import { Catalogo, Conexion } from '../../../components/catalogo/catalogo';
 
 export const rolesDiseno: Catalogo = {
   eliminar: true,
+  crear: false,
   title: 'Roles',
   subtitle: '',
   panel: 'Roles',
@@ -55,7 +56,7 @@ export const rolesDiseno: Catalogo = {
       usuarios: 'Sí',
     },
     {
-      nombre: 'Cajero',
+      nombre: 'Trabajador',
       ventas: 'Sí',
       inventario: 'Sí',
       servicios: 'No',
@@ -121,6 +122,9 @@ export const rolesDiseno: Catalogo = {
           .map(([, clave]) => permisos.find((p) => p.clave === clave)!.idPermiso);
         const otros = (registro?.origen as { otros: number[] } | undefined)?.otros ?? [];
         await api.put(`roles/${idRol}/permisos`, { permisos: [...elegidos, ...otros] });
+      },
+      async eliminar(registro) {
+        await api.delete(`roles/${registro.id}`);
       },
     };
   },

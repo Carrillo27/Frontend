@@ -132,13 +132,13 @@
                   step="1"
                   [value]="l.cantidad"
                   (change)="cantidad(l.producto.idProducto, $event)"
-                  [disabled]="ocupado()"
+                  [disabled]="ocupado() || !!l.renta"
                   [attr.aria-label]="'Cantidad de ' + l.producto.nombre"
                 />
               </td>
               <td>
                 <strong>{{ l.producto.nombre }}</strong>
-                <small class="stock-disponible">{{ l.producto.nombre.includes('Renta') ? '1 hora de servicio' : 'Tamaño carta' }}</small>
+                <small class="stock-disponible">{{ l.renta ? (l.renta.minutos + ' minutos de renta') : l.servicio ? 'Servicio del catálogo' : 'Tamaño carta' }}</small>
               </td>
               <td>{{ l.producto.precioVenta | currency: 'MXN' : 'symbol-narrow' }}</td>
               <td>
@@ -181,16 +181,17 @@
   <aside class="columna-derecha">
     <section class="panel panel-servicios">
       <h2>Servicios</h2>
-      <p class="descripcion-panel">Al pulsar: pide cantidad y tamaño</p>
-      <button class="servicio" type="button">
-        <strong>Copia <small>B/N</small></strong><span>Carta</span><b>$1.00</b>
-      </button>
-      <button class="servicio" type="button">
-        <strong>Impresión <small class="color">Color</small></strong><span>Carta · Doble cara</span><b>$6.00</b>
-      </button>
-      <button class="servicio" type="button">
-        <strong>Impresión <small>B/N</small></strong><span>Oficio</span><b>$2.00</b>
-      </button>
+      <p class="descripcion-panel">Pulsa para agregar al ticket</p>
+      @for (servicio of serviciosParaVenta(); track servicio.idServicio) {
+        <button class="servicio" type="button" (click)="agregarServicioAlTicket(servicio)" [disabled]="ocupado()">
+          <strong>{{ servicio.tipoServicio }} <small [class.color]="servicio.color === 'Color'">{{ servicio.color || 'Servicio' }}</small></strong>
+          <span>{{ servicio.tamano || 'Servicio' }}{{ servicio.dobleCara ? ' · Doble cara' : '' }}</span>
+          <b>{{ servicio.precioVigente | currency: 'MXN' : 'symbol-narrow' }}</b>
+        </button>
+      }
+      @if (!serviciosParaVenta().length) {
+        <p class="nota-panel">No hay servicios activos para agregar.</p>
+      }
     </section>
     <section class="panel pago">
       <div class="importe"><span>Subtotal</span><span>{{ ticket.total() | currency: 'MXN' : 'symbol-narrow' }}</span></div>

@@ -3,6 +3,16 @@ import { Producto } from './api';
 export interface Linea {
   producto: Producto;
   cantidad: number;
+  /** Metadatos de una renta: se cobra como servicio, no como producto de inventario. */
+  renta?: {
+    idRenta: number;
+    idServicio: number;
+    minutos: number;
+  };
+  /** Servicio del catálogo cobrado por unidad. */
+  servicio?: {
+    idServicio: number;
+  };
 }
 /** Cantidad de tickets que se pueden tener abiertos a la vez (t1, t2). */
 export const NUM_TICKETS = 2;
@@ -38,6 +48,30 @@ export class Ticket {
         ? ls.map((l) => (l === actual ? { producto: p, cantidad: l.cantidad + 1 } : l))
         : [...ls, { producto: p, cantidad: 1 }],
     );
+  }
+  agregarRenta(p: Producto, renta: Linea['renta']) {
+    if (!renta) throw new Error('La renta no es válida.');
+    this.cambiarActivo((ls) => [
+      ...ls.filter((linea) => linea.renta?.idRenta !== renta.idRenta),
+      { producto: p, cantidad: 1, renta },
+    ]);
+  }
+  actualizarRenta(idRenta: number, producto: Producto, cambios: Partial<NonNullable<Linea['renta']>>) {
+    let actualizada = false;
+    this.cambiarActivo((ls) => ls.map((linea) => {
+      if (linea.renta?.idRenta !== idRenta) return linea;
+      actualizada = true;
+      return { ...linea, producto, renta: { ...linea.renta, ...cambios } };
+    }));
+    return actualizada;
+  }
+  agregarServicio(p: Producto, idServicio: number) {
+    const actual = this.lineas().find((linea) => linea.servicio?.idServicio === idServicio);
+    this.cambiarActivo((ls) => actual
+      ? ls.map((linea) => linea === actual
+        ? { ...linea, producto: p, cantidad: linea.cantidad + 1, servicio: { idServicio } }
+        : linea)
+      : [...ls, { producto: p, cantidad: 1, servicio: { idServicio } }]);
   }
   cantidad(id: number, cantidad: number) {
     const linea = this.lineas().find((l) => l.producto.idProducto === id);

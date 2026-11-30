@@ -220,13 +220,16 @@ export class CatalogoDiseno implements OnInit {
     this.error.set('');
     this.eliminando.set(true);
     try {
-      if (this.conexion?.estado) {
+      if (this.conexion?.eliminar) {
+        await this.conexion.eliminar(registro);
+      } else if (this.conexion?.estado) {
         // La baja es lógica para conservar ventas, compras e historial relacionados.
         await this.conexion.estado(registro, false);
       } else if (this.conexion && !this.auth.demo()) {
         throw new Error('El backend todavía no permite eliminar este tipo de registro.');
       }
-      this.rows.update((rows) => rows.filter((row) => row.id !== registro.id));
+      if (this.conexion && !this.auth.demo()) await this.cargar();
+      else this.rows.update((rows) => rows.filter((row) => row.id !== registro.id));
       this.message.set('Registro eliminado.');
       this.pendienteEliminar.set(null);
       modal.cerrar(true);
