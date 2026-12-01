@@ -493,7 +493,11 @@ export class Venta implements OnDestroy {
           .map((l) => ({ idProducto: l.producto.idProducto, cantidad: l.cantidad })),
         servicios: Array.from(lineas.filter((l) => l.renta || l.servicio).reduce((acumulados, linea) => {
           const idServicio = linea.renta?.idServicio ?? linea.servicio!.idServicio;
-          const cantidad = linea.renta ? linea.renta.minutos / 60 : linea.cantidad;
+          // El backend acepta hasta cuatro decimales para servicios. Redondear
+          // aquí evita rechazar rentas con minutos que no son múltiplos de 60.
+          const cantidad = linea.renta
+            ? Math.round((linea.renta.minutos / 60) * 10_000) / 10_000
+            : linea.cantidad;
           acumulados.set(idServicio, (acumulados.get(idServicio) || 0) + cantidad);
           return acumulados;
         }, new Map<number, number>()).entries()).map(([idServicio, cantidad]) => ({ idServicio, cantidad })),
