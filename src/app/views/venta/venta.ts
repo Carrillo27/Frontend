@@ -28,6 +28,11 @@ interface ServicioRenta {
   precioVigente: number;
   activo?: boolean;
 }
+const TARIFA_COMPUTO = 10;
+const esRentaComputo = (tipo: string) => tipo
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .toLocaleLowerCase() === 'renta de computo';
 @Component({
   imports: [CurrencyPipe, FormsModule, Modal],
   templateUrl: './venta.html',
@@ -72,21 +77,23 @@ export class Venta implements OnDestroy {
 
   private async cargarServiciosRenta() {
     if (this.auth.demo()) {
-      this.rentaServicios.set([
+      const servicios = [
         { idServicio: 1, tipoServicio: 'Renta de cómputo', tamano: 'Por hora', precioVigente: 20, activo: true },
         { idServicio: 2, tipoServicio: 'Copia', color: 'B/N', tamano: 'Carta', precioVigente: 1, activo: true },
         { idServicio: 3, tipoServicio: 'Impresión', color: 'Color', tamano: 'Carta', dobleCara: true, precioVigente: 6, activo: true },
         { idServicio: 4, tipoServicio: 'Impresión', color: 'B/N', tamano: 'Oficio', precioVigente: 2, activo: true },
-      ]);
+      ];
       this.rentaServicioId = 1;
+      this.rentaServicios.set(servicios.filter((servicio) => !esRentaComputo(servicio.tipoServicio)));
       return;
     }
     try {
       const lista = await this.api.get<ServicioRenta[]>('servicios');
       const activos = lista.filter((servicio) => servicio.activo !== false && Number(servicio.precioVigente) > 0);
-      this.rentaServicios.set(activos);
-      this.rentaServicioId = activos[0]?.idServicio ?? null;
-      if (!activos.length) this.error.set('No hay un servicio activo para calcular la tarifa de cómputo.');
+      const renta = activos.find((servicio) => esRentaComputo(servicio.tipoServicio));
+      this.rentaServicios.set(activos.filter((servicio) => !esRentaComputo(servicio.tipoServicio)));
+      this.rentaServicioId = renta?.idServicio ?? null;
+      if (!renta) this.error.set('No está configurada la tarifa interna de renta de computadoras.');
     } catch (e) {
       this.error.set(mensajeError(e));
     }
@@ -138,17 +145,12 @@ export class Venta implements OnDestroy {
     this.equipoSeleccionado.set(equipo.numeroEquipo);
     this.rentaEquipo.set(equipo);
     this.rentaAccion.set(equipo.estadoActual === 'En uso' ? 'ampliar' : 'ocupar');
-    const servicioActual = equipo.estadoActual === 'En uso' && equipo.tarifaPorHora
-      ? this.rentaServicios().find((servicio) => Number(servicio.precioVigente) === Number(equipo.tarifaPorHora))
-      : undefined;
-    this.rentaServicioId = servicioActual?.idServicio ?? this.rentaServicios()[0]?.idServicio ?? null;
     this.rentaMinutos = 60;
     this.rentaModal().abrir();
   }
   tarifaEquipo(equipo: Equipo | null) {
-    return equipo?.tarifaPorHora && equipo.tarifaPorHora > 0
-      ? equipo.tarifaPorHora
-      : Number(this.rentaServicios().find((servicio) => servicio.idServicio === this.rentaServicioId)?.precioVigente || 0);
+    void equipo;
+    return TARIFA_COMPUTO;
   }
   costoRenta() {
     return Math.round((this.tarifaEquipo(this.rentaEquipo()) * this.rentaMinutos) / 60 * 100) / 100;
@@ -236,7 +238,7 @@ export class Venta implements OnDestroy {
     const equipo = this.rentaEquipo();
     if (!equipo || this.rentaMinutos < 1 || this.ocupado()) return;
     if (this.rentaAccion() === 'ocupar' && !this.rentaServicioId) {
-      this.error.set('Selecciona un servicio activo para calcular la tarifa.');
+      this.error.set('No está configurada la tarifa interna de renta de computadoras.');
       return;
     }
     const costo = this.costoRenta();
@@ -275,7 +277,8 @@ export class Venta implements OnDestroy {
         ? (this.rentaTicket(equipo.idRenta)?.minutos || 0) + this.rentaMinutos
         : this.rentaMinutos;
       const costoTotal = Number(actualizado.montoCalculado ?? costo);
-      const servicioId = Number(actualizado.idServicio || this.rentaServicioId);
+      const servicioId = Number(actualizado.idServicio || this.rentaServicioId || 0);
+      if (servicioId <= 0) throw new Error('No está configurada la tarifa interna de renta de computadoras.');
       const productoRenta = this.productoRenta(equipo, minutosTotales, costoTotal);
       const actualizada = this.rentaAccion() === 'ampliar'
         && equipo.idRenta

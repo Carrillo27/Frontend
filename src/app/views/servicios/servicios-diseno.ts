@@ -73,8 +73,8 @@ export const serviciosDiseno: Catalogo = {
       precio: '2.00',
     },
   ],
-  conexion: (api) =>
-    conexionRest(api, {
+  conexion: (api) => {
+    const base = conexionRest(api, {
       ruta: 'servicios',
       id: 'idServicio',
       campoEstado: 'activo',
@@ -93,6 +93,21 @@ export const serviciosDiseno: Catalogo = {
         dobleCara: f['doble'] === 'Sí',
         precioVigente: numero(f['precio']),
       }),
-    }),
+    });
+    // La renta de computadoras usa una tarifa interna fija y no es un servicio de mostrador.
+    return {
+      ...base,
+      async listar() {
+        const registros = await base.listar();
+        return registros.filter((registro) => {
+          const tipo = String(registro.fila['tipo'] ?? '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLocaleLowerCase();
+          return tipo !== 'renta de computo';
+        });
+      },
+    };
+  },
 };
 

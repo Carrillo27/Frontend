@@ -213,24 +213,12 @@
   @if (rentaEquipo(); as equipo) {
     <div class="renta-modal-info">
       <strong>PC {{ equipo.numeroEquipo.toString().padStart(2, '0') }}</strong>
-      <span>Tarifa: {{ tarifaEquipo(equipo) | currency: 'MXN' : 'symbol-narrow' }} por hora</span>
+      <span>Tarifa fija: {{ tarifaEquipo(equipo) | currency: 'MXN' : 'symbol-narrow' }} por hora</span>
     </div>
     @if (rentaAccion() === 'ocupar') {
-      <p>Selecciona el tiempo inicial de uso. El costo se calcula automáticamente.</p>
-      <label class="campo">Servicio que define la tarifa
-        <select name="servicioRenta" [(ngModel)]="rentaServicioId" [disabled]="ocupado() || !rentaServicios().length">
-          @for (servicio of rentaServicios(); track servicio.idServicio) {
-            <option [ngValue]="servicio.idServicio">
-              {{ servicio.tipoServicio }} · {{ servicio.precioVigente | currency: 'MXN' : 'symbol-narrow' }}/hora
-            </option>
-          }
-        </select>
-      </label>
-      @if (!rentaServicios().length) {
-        <p class="renta-nota">Configura un servicio activo para poder ocupar el equipo.</p>
-      }
+      <p>Selecciona el tiempo inicial de uso. La tarifa fija es de $10.00 por hora.</p>
       <label class="campo">Tiempo inicial
-        <select name="tiempoInicial" [(ngModel)]="rentaMinutos" [disabled]="ocupado() || !rentaServicios().length">
+        <select name="tiempoInicial" [(ngModel)]="rentaMinutos" [disabled]="ocupado()">
           @for (minutos of tiemposRenta; track minutos) {
             <option [ngValue]="minutos">{{ minutos < 60 ? minutos + ' minutos' : minutos / 60 + ' hora(s)' }}</option>
           }
@@ -240,7 +228,7 @@
       <p class="renta-nota">La sesión quedará marcada como “En uso”.</p>
       <div class="acciones">
         <button type="button" class="boton boton-contorno" (click)="rentaModal().cerrar()">Cancelar</button>
-        <button type="button" class="boton" (click)="confirmarRenta()" [disabled]="ocupado() || !rentaServicios().length">
+        <button type="button" class="boton" (click)="confirmarRenta()" [disabled]="ocupado()">
           {{ ocupado() ? 'Guardando…' : 'Ocupar equipo' }}
         </button>
       </div>
