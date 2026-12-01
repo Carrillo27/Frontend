@@ -307,6 +307,17 @@ small {
 
   .barra-superior {
     padding: 3px 10px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+
+  .marca-papeleria {
+    grid-column: 1;
+    justify-self: start;
+  }
+
+  .acciones-superiores {
+    grid-column: 2;
   }
 
   .logo-papeleria {
@@ -380,15 +391,21 @@ small {
 
   .barra-superior {
     padding: 3px 7px;
+    gap: 6px;
   }
 
   .logo-papeleria {
-    width: 180px;
+    width: clamp(130px, 48vw, 180px);
     height: 48px;
   }
 
   .acciones-superiores .datos-usuario {
-    max-width: 116px;
+    max-width: min(116px, 28vw);
+  }
+
+  .acciones-superiores .boton {
+    padding-inline: 9px;
+    white-space: nowrap;
   }
 
   .pie {

@@ -11,6 +11,8 @@
 }
 body {
   margin: 0;
+  min-width: 0;
+  overflow-x: hidden;
   background: var(--fondo);
   color: var(--texto);
   font:
@@ -22,6 +24,11 @@ button,
 input,
 select {
   font: inherit;
+}
+img,
+svg,
+video {
+  max-width: 100%;
 }
 button,
 a,
@@ -584,5 +591,80 @@ fieldset {
   }
   .busqueda-contenedor {
     flex-basis: 100%;
+  }
+}
+
+/* Ajustes de composición para pantallas pequeñas. Los tamaños de escritorio
+   permanecen intactos; aquí solo se evita que el contenido se salga o se
+   comprima de forma ilegible. */
+@media (max-width: 760px) {
+  .titulo-fila,
+  .panel-heading {
+    flex-wrap: wrap;
+  }
+
+  .titulo-fila > *,
+  .panel-heading > * {
+    min-width: 0;
+  }
+
+  .panel-heading > :last-child {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 520px) {
+  .espacio-venta {
+    width: 100%;
+    overflow-x: hidden;
+  }
+
+  .panel,
+  .catalog-panel {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .panel-heading {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .panel-heading > :last-child {
+    margin-left: 0;
+  }
+
+  .search {
+    align-items: stretch;
+  }
+
+  .search input,
+  .search select,
+  .search > .boton {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .paginacion-pie {
+    align-items: stretch;
+  }
+
+  .paginacion {
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .paginacion .boton-pagina {
+    flex: 1 1 auto;
+  }
+
+  .acciones,
+  .form-actions {
+    width: 100%;
+  }
+
+  .acciones > .boton,
+  .form-actions > .boton {
+    flex: 1 1 130px;
   }
 }

@@ -14,6 +14,9 @@ import { Component, ElementRef, input, viewChild } from '@angular/core';
     `
       dialog {
         width: min(460px, calc(100vw - 32px));
+        max-width: calc(100vw - 20px);
+        max-height: calc(100dvh - 24px);
+        overflow: auto;
         border: 1px solid var(--borde);
         border-radius: 20px;
         padding: 28px;
@@ -39,6 +42,19 @@ import { Component, ElementRef, input, viewChild } from '@angular/core';
         font-size: 24px;
         color: var(--muted);
         cursor: pointer;
+      }
+      @media (max-width: 520px) {
+        dialog {
+          width: calc(100vw - 20px);
+          padding: 20px;
+          border-radius: 16px;
+        }
+        .modal-cabecera {
+          margin-bottom: 14px;
+        }
+        .modal-cabecera h2 {
+          overflow-wrap: anywhere;
+        }
       }
     `,
   ],

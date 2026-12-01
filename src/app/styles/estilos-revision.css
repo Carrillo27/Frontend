@@ -398,3 +398,35 @@ td {
     flex-wrap: wrap;
   }
 }
+
+@media (max-width: 620px) {
+  .catalog-panel {
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  .panel-heading h2 {
+    overflow-wrap: anywhere;
+  }
+
+  .table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .table-wrap table {
+    min-width: 620px;
+  }
+
+  .field,
+  .field input,
+  .field select,
+  .field textarea {
+    min-width: 0;
+  }
+
+  .choices label {
+    min-width: 135px;
+  }
+}
