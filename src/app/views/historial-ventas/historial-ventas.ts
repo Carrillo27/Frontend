@@ -159,6 +159,11 @@ export class HistorialVentasDiseno implements OnInit {
       return;
     }
     this.cargando.set(true);
+    // Evita mostrar ventas de un periodo anterior mientras se consulta el
+    // reporte nuevo (o si la API responde con error).
+    this.resultados.set([]);
+    this.productosReporte.set([]);
+    this.resumenReporte.set(null);
     try {
       const ruta = `reportes/ventas?desde=${this.inicio}&hasta=${this.fin}`;
       const reporte = await this.api.get<ReporteVentasApi>(ruta);
@@ -166,8 +171,8 @@ export class HistorialVentasDiseno implements OnInit {
       this.resultados.set(
         ventas.map((v) => ({
           id: v.idVenta,
-          fecha: v.fechaHora.slice(0, 10),
-          hora: v.fechaHora.slice(11, 16),
+          fecha: String(v.fechaHora ?? '').slice(0, 10),
+          hora: String(v.fechaHora ?? '').slice(11, 16) || '—',
           usuario: v.usuario,
           metodo: v.metodoPago ?? '—',
           estado: v.estado,

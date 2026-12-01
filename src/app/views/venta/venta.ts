@@ -78,7 +78,7 @@ export class Venta implements OnDestroy {
   private async cargarServiciosRenta() {
     if (this.auth.demo()) {
       const servicios = [
-        { idServicio: 1, tipoServicio: 'Renta de cómputo', tamano: 'Por hora', precioVigente: 20, activo: true },
+        { idServicio: 1, tipoServicio: 'Renta de cómputo', tamano: 'Por hora', precioVigente: TARIFA_COMPUTO, activo: true },
         { idServicio: 2, tipoServicio: 'Copia', color: 'B/N', tamano: 'Carta', precioVigente: 1, activo: true },
         { idServicio: 3, tipoServicio: 'Impresión', color: 'Color', tamano: 'Carta', dobleCara: true, precioVigente: 6, activo: true },
         { idServicio: 4, tipoServicio: 'Impresión', color: 'B/N', tamano: 'Oficio', precioVigente: 2, activo: true },
@@ -129,10 +129,18 @@ export class Venta implements OnDestroy {
       const activas = lista.filter((equipo) => equipo.estadoActual === 'En uso'
         && typeof equipo.tiempoRestanteMinutos === 'number');
       if (activas.length) {
-        this.rentasLocales.set(Object.fromEntries(activas.map((equipo) => [equipo.idEquipo, {
-          inicio: Date.now(),
-          minutos: Math.max(0, Number(equipo.tiempoRestanteMinutos || 0)),
-        }])));
+        const ahora = Date.now();
+        this.rentasLocales.set(Object.fromEntries(activas.map((equipo) => {
+          // El listado ya trae el tiempo transcurrido y el restante calculados
+          // por el backend. Conservamos ambos al reconstruir el reloj local;
+          // así una recarga no reinicia el cronómetro ni reduce el importe.
+          const transcurridos = Math.max(0, Number(equipo.tiempoUsoMinutos || 0));
+          const restantes = Math.max(0, Number(equipo.tiempoRestanteMinutos || 0));
+          return [equipo.idEquipo, {
+            inicio: ahora - transcurridos * 60_000,
+            minutos: transcurridos + restantes,
+          }];
+        })));
       }
       const inicial = lista.find((equipo) => equipo.estadoActual === 'Disponible');
       if (inicial) this.equipoSeleccionado.set(inicial.numeroEquipo);
@@ -176,7 +184,9 @@ export class Venta implements OnDestroy {
     this.error.set('');
   }
   serviciosParaVenta() {
-    return this.rentaServicios().filter((servicio) => servicio.tipoServicio !== 'Renta de cómputo');
+    // El backend puede devolver el nombre con o sin acento; el servicio
+    // interno de renta nunca debe aparecer como un botón cobrable aparte.
+    return this.rentaServicios().filter((servicio) => !esRentaComputo(servicio.tipoServicio));
   }
   tiempoUso(equipo: Equipo) {
     this.reloj();
@@ -277,18 +287,25 @@ export class Venta implements OnDestroy {
         ? (this.rentaTicket(equipo.idRenta)?.minutos || 0) + this.rentaMinutos
         : this.rentaMinutos;
       const costoTotal = Number(actualizado.montoCalculado ?? costo);
+      // El backend devuelve el importe total de la sesión. Cuando se amplía
+      // después de recargar la página no conocemos los minutos anteriores,
+      // por lo que reconstruimos la duración desde ese importe para que el
+      // ticket y el cobro conserven exactamente la misma base.
+      const minutosTicket = !this.auth.demo() && actualizado.montoCalculado != null
+        ? this.minutosPorCosto(costoTotal, minutosTotales)
+        : minutosTotales;
       const servicioId = Number(actualizado.idServicio || this.rentaServicioId || 0);
       if (servicioId <= 0) throw new Error('No está configurada la tarifa interna de renta de computadoras.');
-      const productoRenta = this.productoRenta(equipo, minutosTotales, costoTotal);
+      const productoRenta = this.productoRenta(equipo, minutosTicket, costoTotal);
       const actualizada = this.rentaAccion() === 'ampliar'
         && equipo.idRenta
         && this.ticket.actualizarRenta(equipo.idRenta, productoRenta, {
           idRenta,
           idServicio: servicioId,
-          minutos: minutosTotales,
+          minutos: minutosTicket,
         });
       if (!actualizada) {
-        this.ticket.agregarRenta(productoRenta, { idRenta, idServicio: servicioId, minutos: minutosTotales });
+        this.ticket.agregarRenta(productoRenta, { idRenta, idServicio: servicioId, minutos: minutosTicket });
       }
       this.rentasLocales.update((rentas) => ({
         ...rentas,
@@ -314,6 +331,10 @@ export class Venta implements OnDestroy {
   async terminarRenta() {
     const equipo = this.rentaEquipo();
     if (!equipo || !confirm(`¿Terminar la sesión de PC ${equipo.numeroEquipo}?`) || this.ocupado()) return;
+    if (equipo.idRenta && !this.rentaServicioId) {
+      this.error.set('No está configurada la tarifa interna de renta de computadoras.');
+      return;
+    }
     this.ocupado.set(true);
     try {
       let terminada: RentaRespuesta = equipo;
@@ -322,11 +343,35 @@ export class Venta implements OnDestroy {
       }
       if (equipo.idRenta) {
         const linea = this.rentaTicket(equipo.idRenta);
-        const minutos = linea?.minutos || Math.max(1, this.tiempoUso(equipo));
-        const costo = Number(terminada.montoCalculado ?? (this.tarifaEquipo(equipo) * minutos / 60));
-        this.ticket.actualizarRenta(equipo.idRenta, this.productoRenta(equipo, minutos, costo), {
+        const minutosBase = linea?.minutos || Math.max(1, this.tiempoUso(equipo));
+        const costo = Number(terminada.montoCalculado ?? (this.tarifaEquipo(equipo) * minutosBase / 60));
+        // Al terminar antes del tiempo reservado, el backend calcula el
+        // importe real. La duración del ticket debe salir de ese importe,
+        // no de los minutos originalmente seleccionados.
+        const minutos = terminada.montoCalculado != null
+          ? this.minutosPorCosto(costo, minutosBase)
+          : minutosBase;
+        // La página puede haberse recargado mientras la sesión seguía activa.
+        // En ese caso ya no existe la línea local del ticket: actualizarRenta
+        // no encuentra nada y el importe se perdía al cobrar. Conservamos la
+        // línea si existe y la creamos cuando no existe.
+        const idServicio = Number(terminada.idServicio || this.rentaServicioId || 0);
+        if (idServicio <= 0) {
+          throw new Error('No está configurada la tarifa interna de renta de computadoras.');
+        }
+        const producto = this.productoRenta(equipo, minutos, costo);
+        const actualizada = this.ticket.actualizarRenta(equipo.idRenta, producto, {
+          idRenta: equipo.idRenta,
+          idServicio,
           minutos,
         });
+        if (!actualizada) {
+          this.ticket.agregarRenta(producto, {
+            idRenta: equipo.idRenta,
+            idServicio,
+            minutos,
+          });
+        }
       }
       this.equipos.update((equipos) => equipos.map((item) => item.idEquipo === equipo.idEquipo
         ? { ...item, estadoActual: 'Disponible', idRenta: undefined, tiempoRestanteMinutos: undefined, tarifaPorHora: undefined }
@@ -354,6 +399,11 @@ export class Venta implements OnDestroy {
       stockActual: 1,
       stockMinimo: 0,
     };
+  }
+  private minutosPorCosto(costo: number, alternativa: number) {
+    const tarifa = this.tarifaEquipo(this.rentaEquipo());
+    if (!Number.isFinite(costo) || costo <= 0 || tarifa <= 0) return alternativa;
+    return Math.round((costo / tarifa) * 60 * 100) / 100;
   }
   private rentaTicket(idRenta?: number) {
     return idRenta == null ? undefined : this.ticket.lineas().find((linea) => linea.renta?.idRenta === idRenta)?.renta;
