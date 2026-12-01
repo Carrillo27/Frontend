@@ -7,6 +7,10 @@ import {
   texto,
 } from '../../../components/catalogo/conexion-rest';
 
+const ROLES_PERMITIDOS = ['Administrador', 'Trabajador'] as const;
+const esRolPermitido = (nombre: string) =>
+  ROLES_PERMITIDOS.some((rol) => rol.toLocaleLowerCase() === nombre.trim().toLocaleLowerCase());
+
 export const usuariosDiseno: Catalogo = {
   eliminar: true,
   title: 'Administración',
@@ -48,7 +52,7 @@ export const usuariosDiseno: Catalogo = {
       key: 'rol',
       label: 'Rol',
       kind: 'radio',
-      options: ['Administrador', 'Trabajador'],
+      options: [...ROLES_PERMITIDOS],
     },
   ],
   rows: [
@@ -78,9 +82,7 @@ export const usuariosDiseno: Catalogo = {
         rol: async () => {
           const lista = await api.get<{ idRol: number; nombre: string }[]>('roles');
           roles.clear();
-          const permitidos = lista.filter((r) =>
-            ['Administrador', 'Trabajador'].includes(r.nombre),
-          );
+          const permitidos = lista.filter((r) => esRolPermitido(r.nombre));
           permitidos.forEach((r) => roles.set(r.nombre, r.idRol));
           return permitidos.map((r) => r.nombre);
         },

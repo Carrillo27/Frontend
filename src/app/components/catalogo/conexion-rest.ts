@@ -19,6 +19,16 @@ export interface OpcionesRest {
 }
 
 export function conexionRest(api: Api, o: OpcionesRest): Conexion {
+  const cambiarEstado =
+    o.campoEstado || o.cuerpoEstado
+      ? async (registro: { id: number }, activo: boolean) => {
+          await api.put(
+            `${o.ruta}/${registro.id}/estado`,
+            o.cuerpoEstado ? o.cuerpoEstado(activo) : { [o.campoEstado!]: activo },
+          );
+        }
+      : undefined;
+
   return {
     async listar() {
       const registros = await api.get<any[]>(o.rutaLista ?? o.ruta);
@@ -29,15 +39,10 @@ export function conexionRest(api: Api, o: OpcionesRest): Conexion {
       if (registro) await api.put(`${o.ruta}/${registro.id}`, cuerpo);
       else await api.post(o.ruta, cuerpo);
     },
-    estado:
-      o.campoEstado || o.cuerpoEstado
-        ? async (registro, activo) => {
-            await api.put(
-              `${o.ruta}/${registro.id}/estado`,
-              o.cuerpoEstado ? o.cuerpoEstado(activo) : { [o.campoEstado!]: activo },
-            );
-          }
-        : undefined,
+    estado: cambiarEstado,
+    // Los catálogos conservan el registro para no romper ventas e historial;
+    // eliminar equivale a ponerlo inactivo mediante el endpoint común.
+    eliminar: cambiarEstado ? async (registro) => cambiarEstado(registro, false) : undefined,
     opciones: o.opciones,
   };
 }

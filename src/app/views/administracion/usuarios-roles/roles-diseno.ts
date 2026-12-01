@@ -1,5 +1,9 @@
 import { Catalogo, Conexion } from '../../../components/catalogo/catalogo';
 
+const ROLES_PERMITIDOS = ['Administrador', 'Trabajador'] as const;
+const esRolPermitido = (nombre: string) =>
+  ROLES_PERMITIDOS.some((rol) => rol.toLocaleLowerCase() === nombre.trim().toLocaleLowerCase());
+
 export const rolesDiseno: Catalogo = {
   // Administrador y Trabajador son los dos roles base y el Backend los conserva.
   eliminar: false,
@@ -14,7 +18,7 @@ export const rolesDiseno: Catalogo = {
       key: 'nombre',
       label: 'Nombre del rol',
       kind: 'select',
-      options: ['Administrador', 'Trabajador'],
+      options: [...ROLES_PERMITIDOS],
     },
     {
       key: 'ventas',
@@ -96,7 +100,7 @@ export const rolesDiseno: Catalogo = {
         const porId = new Map(permisos.map((p) => [p.idPermiso, p.clave]));
         return Promise.all(
           roles
-            .filter((rol) => ['Administrador', 'Trabajador'].includes(rol.nombre))
+            .filter((rol) => esRolPermitido(rol.nombre))
             .map(async (rol) => {
             const asignados = await api.get<PermisoApi[]>(`roles/${rol.idRol}/permisos`);
             const claveDe = new Set(asignados.map((p) => porId.get(p.idPermiso)));
