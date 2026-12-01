@@ -29,6 +29,7 @@
     <label class="field">Inicio<input type="date" name="inicio" [(ngModel)]="inicio" (change)="periodo = 'personalizado'" /></label
     ><label class="field">Fin<input type="date" name="fin" [(ngModel)]="fin" (change)="periodo = 'personalizado'" /></label
     ><button class="boton" [disabled]="cargando()">Buscar</button
+    ><button type="button" class="boton boton-contorno" (click)="buscar()" [disabled]="cargando()">Actualizar</button
     ><button type="button" class="boton boton-contorno boton-reporte" (click)="generarReporte()">Generar reporte</button>
   </form>
 }

@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject, signal } from '@angular/core';
+import { Component, Input, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -62,7 +62,7 @@ const iso = (d: Date) =>
   templateUrl: './historial-ventas.html',
   styleUrl: '../../styles/estilos-revision.css',
 })
-export class HistorialVentasDiseno implements OnInit {
+export class HistorialVentasDiseno implements OnInit, OnDestroy {
   @Input() embebido = false;
   @Input() soloHoy = false;
   @Input() titulo = 'Historial de ventas';
@@ -82,6 +82,10 @@ export class HistorialVentasDiseno implements OnInit {
   resumenReporte = signal<ResumenReporteApi | null>(null);
   pagina = signal(1);
   readonly tamanioPagina = 10;
+  private actualizacion?: ReturnType<typeof setInterval>;
+  private readonly alVolverVisible = () => {
+    if (document.visibilityState === 'visible' && this.real && !this.cargando()) void this.buscar();
+  };
   periodo: 'hoy' | 'mes' | 'mes-anterior' | 'anio' | 'personalizado' = 'mes';
   private muestra: Venta[] = [
     {
@@ -131,6 +135,18 @@ export class HistorialVentasDiseno implements OnInit {
   ngOnInit() {
     if (this.soloHoy) this.configurarSoloHoy();
     if (this.real || this.soloHoy) void this.buscar();
+    if (this.real) {
+      // Mantiene la lista actualizada si se cobra desde otra pestaña o módulo.
+      this.actualizacion = setInterval(() => {
+        if (!this.cargando()) void this.buscar();
+      }, 15_000);
+      document.addEventListener('visibilitychange', this.alVolverVisible);
+    }
+  }
+
+  ngOnDestroy() {
+    if (this.actualizacion) clearInterval(this.actualizacion);
+    document.removeEventListener('visibilitychange', this.alVolverVisible);
   }
 
   private configurarSoloHoy() {
@@ -141,6 +157,7 @@ export class HistorialVentasDiseno implements OnInit {
   }
 
   async buscar() {
+    if (this.cargando()) return;
     this.error.set(
       this.inicio && this.fin && this.inicio > this.fin
         ? 'La fecha inicial debe ser anterior a la final.'
