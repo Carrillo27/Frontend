@@ -4,7 +4,6 @@ import {
   conexionRest,
   numero,
   patronNombre,
-  siNo,
   texto,
 } from '../../components/catalogo/conexion-rest';
 
@@ -26,22 +25,11 @@ export const serviciosDiseno: Catalogo = {
       placeholder: 'Ej. Renta de cómputo',
     },
     {
-      key: 'color',
-      label: 'Color',
-      kind: 'radio',
-      options: ['B/N', 'Color'],
-    },
-    {
-      key: 'tamano',
-      label: 'Tamaño',
-      kind: 'select',
-      options: ['Carta', 'Oficio'],
-    },
-    {
-      key: 'doble',
-      label: 'Doble cara',
-      kind: 'radio',
-      options: ['No', 'Sí'],
+      key: 'descripcion',
+      label: 'Descripción',
+      kind: 'textarea',
+      options: [],
+      placeholder: 'Describe brevemente el servicio',
     },
     {
       key: 'precio',
@@ -53,23 +41,17 @@ export const serviciosDiseno: Catalogo = {
   rows: [
     {
       tipo: 'Copia',
-      color: 'B/N',
-      tamano: 'Carta',
-      doble: 'No',
+      descripcion: 'Servicio de copias',
       precio: '1.00',
     },
     {
       tipo: 'Impresión',
-      color: 'Color',
-      tamano: 'Carta',
-      doble: 'Sí',
+      descripcion: 'Impresión de documentos',
       precio: '6.00',
     },
     {
       tipo: 'Impresión',
-      color: 'B/N',
-      tamano: 'Oficio',
-      doble: 'No',
+      descripcion: 'Impresión en blanco y negro',
       precio: '2.00',
     },
   ],
@@ -80,17 +62,18 @@ export const serviciosDiseno: Catalogo = {
       campoEstado: 'activo',
       aFila: (r) => ({
         tipo: texto(r.tipoServicio),
-        color: texto(r.color),
-        tamano: texto(r.tamano),
-        doble: siNo(r.dobleCara),
+        descripcion: texto(r.descripcion),
         precio: Number(r.precioVigente).toFixed(2),
         estado: activo(r.activo),
       }),
       aCuerpo: (f) => ({
         tipoServicio: f['tipo'],
-        color: f['color'],
-        tamano: f['tamano'],
-        dobleCara: f['doble'] === 'Sí',
+        // El Backend actual todavía conserva estos campos de compatibilidad;
+        // ya no se muestran en el formulario porque no aplican a todo servicio.
+        color: 'B/N',
+        tamano: 'General',
+        dobleCara: false,
+        descripcion: String(f['descripcion'] ?? '').trim(),
         precioVigente: numero(f['precio']),
       }),
     });

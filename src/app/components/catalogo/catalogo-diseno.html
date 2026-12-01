@@ -117,6 +117,9 @@
       <strong>{{ registro.fila['empresa'] ?? registro.fila['nombre'] ?? registro.fila['username'] ?? 'este registro' }}</strong>?
     </p>
     <p class="muted">El registro dejará de aparecer en el catálogo.</p>
+    @if (error()) {
+      <p role="alert" class="error">{{ error() }}</p>
+    }
     <div class="form-actions">
       <button type="button" class="boton boton-contorno" (click)="confirmacionEliminar.cerrar()" [disabled]="eliminando()">
         Cancelar

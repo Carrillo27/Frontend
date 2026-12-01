@@ -1,19 +1,20 @@
 import { Catalogo, Conexion } from '../../../components/catalogo/catalogo';
 
 export const rolesDiseno: Catalogo = {
-  eliminar: true,
+  // Administrador y Trabajador son los dos roles base y el Backend los conserva.
+  eliminar: false,
   crear: false,
   title: 'Roles',
   subtitle: '',
   panel: 'Roles',
   modal: 'Configuración de Rol / Permisos',
-  note: 'Organiza los roles del negocio y define sus permisos.',
+  note: 'Solo se conservan los roles Administrador y Trabajador; son roles base del sistema.',
   fields: [
     {
       key: 'nombre',
       label: 'Nombre del rol',
-      kind: 'text',
-      options: [],
+      kind: 'select',
+      options: ['Administrador', 'Trabajador'],
     },
     {
       key: 'ventas',
@@ -94,7 +95,9 @@ export const rolesDiseno: Catalogo = {
         const [roles, permisos] = await Promise.all([api.get<RolApi[]>('roles'), idsConocidos()]);
         const porId = new Map(permisos.map((p) => [p.idPermiso, p.clave]));
         return Promise.all(
-          roles.map(async (rol) => {
+          roles
+            .filter((rol) => ['Administrador', 'Trabajador'].includes(rol.nombre))
+            .map(async (rol) => {
             const asignados = await api.get<PermisoApi[]>(`roles/${rol.idRol}/permisos`);
             const claveDe = new Set(asignados.map((p) => porId.get(p.idPermiso)));
             const fila: Record<string, string> = { nombre: rol.nombre };
@@ -106,7 +109,7 @@ export const rolesDiseno: Catalogo = {
               .filter((p) => !Object.values(claves).includes(p.clave))
               .map((p) => p.idPermiso);
             return { id: rol.idRol, fila, origen: { otros } };
-          }),
+            }),
         );
       },
       async guardar(fila, registro) {

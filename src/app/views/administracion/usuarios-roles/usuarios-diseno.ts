@@ -78,8 +78,11 @@ export const usuariosDiseno: Catalogo = {
         rol: async () => {
           const lista = await api.get<{ idRol: number; nombre: string }[]>('roles');
           roles.clear();
-          lista.forEach((r) => roles.set(r.nombre, r.idRol));
-          return lista.map((r) => r.nombre);
+          const permitidos = lista.filter((r) =>
+            ['Administrador', 'Trabajador'].includes(r.nombre),
+          );
+          permitidos.forEach((r) => roles.set(r.nombre, r.idRol));
+          return permitidos.map((r) => r.nombre);
         },
       },
       aFila: (r) => ({
