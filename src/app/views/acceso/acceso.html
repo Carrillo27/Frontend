@@ -6,25 +6,66 @@
     <div class="marca">PS</div>
     <h1>{{ recuperacion ? 'Obtener código' : 'Te damos la bienvenida' }}</h1>
     <p class="subtitulo">
-      {{ recuperacion ? 'Ingresa el código para continuar.' : 'Ingresa tus datos para continuar.' }}
+      {{ recuperacion ? 'Recupera tu acceso de forma segura.' : 'Ingresa tus datos para continuar.' }}
     </p>
     <form (ngSubmit)="ingresar()">
       @if (recuperacion) {
-        <label for="codigo">Código</label>
-        <div class="fila">
+        <label for="usuario">Usuario</label>
+        <input
+          id="usuario"
+          name="usuario"
+          [(ngModel)]="username"
+          placeholder="Escribe tu usuario"
+          autocomplete="username"
+          maxlength="40"
+          required
+        />
+        @if (!solicitado()) {
+          <p class="nota">Enviaremos un código al correo configurado para tu cuenta.</p>
+          <button
+            type="button"
+            class="boton ingresar"
+            [disabled]="ocupado() || !username.trim()"
+            (click)="solicitarCodigo()"
+          >
+            {{ ocupado() ? 'Enviando…' : 'Enviar código' }}
+          </button>
+        } @else {
+          <label for="codigo">Código recibido</label>
           <input
             id="codigo"
             name="codigo"
             [(ngModel)]="codigo"
-            (ngModelChange)="validado.set(false)"
-            placeholder="Escribe tu código"
+            placeholder="Escribe el código de 6 dígitos"
             autocomplete="one-time-code"
+            inputmode="numeric"
             required
             maxlength="6"
-          /><button type="button" class="boton boton-contorno" (click)="validar()">Validar</button>
-        </div>
-        @if (validado()) {
-          <p class="exito" role="status">Código validado.</p>
+          />
+          <label for="nuevaContrasena">Nueva contraseña</label>
+          <div class="password">
+            <input
+              id="nuevaContrasena"
+              name="nuevaContrasena"
+              [(ngModel)]="nuevaContrasena"
+              [type]="visible ? 'text' : 'password'"
+              placeholder="Mínimo 8 caracteres"
+              autocomplete="new-password"
+              minlength="8"
+              maxlength="200"
+              required
+            /><button
+              type="button"
+              (click)="visible = !visible"
+              [attr.aria-label]="visible ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+            >
+              {{ visible ? 'Ocultar' : 'Mostrar' }}
+            </button>
+          </div>
+          <p class="exito" role="status">Código enviado. Revisa tu correo.</p>
+          <button class="boton ingresar" type="submit" [disabled]="ocupado()">
+            {{ ocupado() ? 'Actualizando…' : 'Restablecer contraseña' }}
+          </button>
         }
       } @else {
         <label for="usuario">Usuario</label
@@ -61,13 +102,11 @@
       @if (error()) {
         <p class="error" role="alert">{{ error() }}</p>
       }
-      <button
-        class="boton ingresar"
-        type="submit"
-        [disabled]="ocupado() || (recuperacion && !validado())"
-      >
-        {{ ocupado() ? 'Ingresando…' : 'Iniciar sesión' }}
-      </button>
+      @if (!recuperacion) {
+        <button class="boton ingresar" type="submit" [disabled]="ocupado()">
+          {{ ocupado() ? 'Ingresando…' : 'Iniciar sesión' }}
+        </button>
+      }
     </form>
   </section>
 </div>
