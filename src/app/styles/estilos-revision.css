@@ -51,14 +51,28 @@ small {
 }
 .add {
   width: auto;
-  height: 36px;
-  padding: 0 12px;
+  min-width: 112px;
+  min-height: 42px;
+  padding: 0 18px;
   background: var(--verde);
   border: 0;
   border-radius: 8px;
   color: white;
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
+}
+.catalog-panel .search > .boton {
+  min-height: 42px;
+  min-width: 112px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.registro-count {
+  display: inline-block;
+  margin-top: 5px;
+  color: var(--texto);
+  font-weight: 600;
 }
 .search {
   display: flex;
@@ -127,6 +141,23 @@ td {
   gap: 10px;
   color: var(--texto);
 }
+.selector-pagina {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--texto);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.selector-pagina select {
+  min-width: 62px;
+  padding: 6px 8px;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  background: white;
+  color: var(--texto);
+  font: inherit;
+}
 .boton-pagina {
   border: 1px solid var(--borde);
   border-radius: 7px;
@@ -151,6 +182,9 @@ td {
   line-height: 1.7;
 }
 .icon-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   border: 1px solid var(--borde);
   border-radius: 6px;
   background: white;

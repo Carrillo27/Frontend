@@ -2,10 +2,10 @@
   <div class="panel-heading">
     <div>
       <h2>{{ config().panel }}</h2>
-      <small>{{ rows().length }} registros</small>
+      <small class="registro-count">{{ rows().length }} registros</small>
     </div>
     @if (config().crear !== false) {
-      <button class="add" (click)="open(editor)" [attr.aria-label]="config().modal">Agregar</button>
+      <button class="add boton" (click)="open(editor)" [attr.aria-label]="config().modal">Agregar</button>
     }
   </div>
   <div class="search">
@@ -60,8 +60,8 @@
               </td>
             }
             <td>
-              <button class="icon-button" (click)="open(editor, row)" aria-label="Editar registro">
-                Editar
+              <button class="icon-button" (click)="open(editor, row)" aria-label="Editar registro" title="Editar">
+                <span aria-hidden="true">✎</span> Editar
               </button>
               @if (config().eliminar) {
                 <button
@@ -89,6 +89,11 @@
   </div>
   <div class="table-footer paginacion-pie">
     <span>Mostrando {{ inicioVisible() }}–{{ finVisible() }} de {{ totalFiltrados() }} registros</span>
+    <label class="selector-pagina">Registros por página
+      <select [ngModel]="tamanioPagina()" (ngModelChange)="cambiarTamanioPagina($event)" aria-label="Registros por página">
+        @for (opcion of opcionesPagina; track opcion) { <option [ngValue]="opcion">{{ opcion }}</option> }
+      </select>
+    </label>
     @if (totalPaginas() > 1) {
       <nav class="paginacion" aria-label="Paginación de registros">
         <button type="button" class="boton-pagina" (click)="irPagina(pagina() - 1)" [disabled]="pagina() === 1">

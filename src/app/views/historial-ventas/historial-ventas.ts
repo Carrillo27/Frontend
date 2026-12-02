@@ -88,7 +88,8 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
   productosReporte = signal<ProductoReporteApi[]>([]);
   resumenReporte = signal<ResumenReporteApi | null>(null);
   pagina = signal(1);
-  readonly tamanioPagina = 10;
+  readonly opcionesPagina = [10, 25, 50, 100];
+  tamanioPagina = signal(10);
   private actualizacion?: ReturnType<typeof setInterval>;
   private readonly alVolverVisible = () => {
     if (document.visibilityState === 'visible' && this.real && !this.cargando()) void this.buscar();
@@ -311,8 +312,8 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
   }
 
   ventasPagina() {
-    const inicio = (this.pagina() - 1) * this.tamanioPagina;
-    return this.resultados().slice(inicio, inicio + this.tamanioPagina);
+    const inicio = (this.pagina() - 1) * this.tamanioPagina();
+    return this.resultados().slice(inicio, inicio + this.tamanioPagina());
   }
 
   /** Usa el ranking del backend cuando hay sesión real y la muestra en demostración. */
@@ -367,13 +368,18 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
     return `<svg class="grafica-barras" viewBox="0 0 ${ancho} ${alto}" role="img" aria-label="Gráfica de barras de los diez productos más vendidos">${lineas}${barras}</svg>`;
   }
   totalPaginas() {
-    return Math.max(1, Math.ceil(this.resultados().length / this.tamanioPagina));
+    return Math.max(1, Math.ceil(this.resultados().length / this.tamanioPagina()));
   }
   inicioVisible() {
-    return this.resultados().length ? (this.pagina() - 1) * this.tamanioPagina + 1 : 0;
+    return this.resultados().length ? (this.pagina() - 1) * this.tamanioPagina() + 1 : 0;
   }
   finVisible() {
-    return Math.min(this.pagina() * this.tamanioPagina, this.resultados().length);
+    return Math.min(this.pagina() * this.tamanioPagina(), this.resultados().length);
+  }
+  cambiarTamanioPagina(valor: number | string) {
+    const tamanio = Number(valor);
+    if (this.opcionesPagina.includes(tamanio)) this.tamanioPagina.set(tamanio);
+    this.pagina.set(1);
   }
   fechaVisible(fecha: string) {
     const [anio, mes, dia] = fecha.split('-');

@@ -43,6 +43,9 @@ export class CorteCaja implements OnInit {
   error = signal('');
   errorModal = signal('');
   resultado = signal<Resultado | null>(null);
+  pagina = signal(1);
+  readonly opcionesPagina = [10, 25, 50, 100];
+  tamanioPagina = signal(10);
   historialCierres = signal<CierreCaja[]>([
     { id: 'C-0003', fecha: '28/11/2026', turno: 'Turno 3', usuario: 'Usuario', esperado: 1250, contado: 1250, diferencia: 0 },
     { id: 'C-0002', fecha: '27/11/2026', turno: 'Turno 2', usuario: 'María López', esperado: 980, contado: 975, diferencia: -5 },
@@ -58,6 +61,28 @@ export class CorteCaja implements OnInit {
     retiros: 'Registrar retiro',
     cierres: 'Cierre de caja',
   };
+
+  cierresPagina() {
+    const inicio = (this.pagina() - 1) * this.tamanioPagina();
+    return this.historialCierres().slice(inicio, inicio + this.tamanioPagina());
+  }
+  totalPaginas() {
+    return Math.max(1, Math.ceil(this.historialCierres().length / this.tamanioPagina()));
+  }
+  inicioCierres() {
+    return this.historialCierres().length ? (this.pagina() - 1) * this.tamanioPagina() + 1 : 0;
+  }
+  finCierres() {
+    return Math.min(this.pagina() * this.tamanioPagina(), this.historialCierres().length);
+  }
+  cambiarTamanioPagina(valor: number | string) {
+    const tamanio = Number(valor);
+    if (this.opcionesPagina.includes(tamanio)) this.tamanioPagina.set(tamanio);
+    this.pagina.set(1);
+  }
+  irPagina(pagina: number) {
+    if (pagina >= 1 && pagina <= this.totalPaginas()) this.pagina.set(pagina);
+  }
 
   ngOnInit() {
     void this.actualizar();
@@ -110,6 +135,10 @@ export class CorteCaja implements OnInit {
 
   async guardar() {
     if (this.ocupado()) return;
+    if (this.monto == null || !Number.isFinite(this.monto) || this.monto <= 0) {
+      this.errorModal.set('El importe debe ser un número mayor que cero. No se permiten valores negativos ni cero.');
+      return;
+    }
     if (this.operacion === 'cierres' && !confirm('¿Confirmar el cierre definitivo de este turno?'))
       return;
     if (this.auth.demo()) {

@@ -221,7 +221,7 @@
       <span>Tarifa fija: {{ tarifaEquipo(equipo) | currency: 'MXN' : 'symbol-narrow' }} por hora</span>
     </div>
     @if (rentaAccion() === 'ocupar') {
-      <p>Selecciona el tiempo inicial de uso. La tarifa fija es de $10.00 por hora.</p>
+      <p>Selecciona entre 15 minutos y 1 hora. La tarifa fija es de $10.00 por hora y el importe se redondea al peso más cercano.</p>
       <label class="campo">Tiempo inicial
         <select name="tiempoInicial" [(ngModel)]="rentaMinutos" [disabled]="ocupado()">
           @for (minutos of tiemposRenta; track minutos) {
@@ -265,11 +265,12 @@
     @if (esEfectivo()) {
       <label class="campo"
         >Efectivo recibido (MXN)<input
-          type="number"
+          type="text"
+          inputmode="decimal"
           name="recibido"
-          [(ngModel)]="recibido"
-          [min]="ticket.total()"
-          step="0.01"
+          [(ngModel)]="recibidoTexto"
+          (ngModelChange)="validarRecibido(false)"
+          (blur)="validarRecibido()"
           required
           [disabled]="ocupado()"
       /></label>
@@ -304,7 +305,7 @@
       ><button
         class="boton"
         type="submit"
-        [disabled]="ocupado() || !metodoSeleccionado() || (esEfectivo() && (recibido === null || cambio() < 0)) || (!!metodoSeleccionado()?.requiereFolio && !folioPago.trim())"
+        [disabled]="ocupado() || !metodoSeleccionado() || (esEfectivo() && (recibido === null || cambio() < 0 || !!errorCobro())) || (!!metodoSeleccionado()?.requiereFolio && !folioPago.trim())"
       >
         {{ ocupado() ? 'Registrando…' : 'Confirmar cobro' }}
       </button>

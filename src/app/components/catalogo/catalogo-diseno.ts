@@ -28,7 +28,8 @@ export class CatalogoDiseno implements OnInit {
   query = '';
   filter = '';
   pagina = signal(1);
-  readonly tamanioPagina = 10;
+  readonly opcionesPagina = [10, 25, 50, 100];
+  tamanioPagina = signal(10);
   draft: Record<string, string> = {};
   editing: Registro | null = null;
 
@@ -90,20 +91,25 @@ export class CatalogoDiseno implements OnInit {
     );
   }
   visible() {
-    const inicio = (this.pagina() - 1) * this.tamanioPagina;
-    return this.filtrados().slice(inicio, inicio + this.tamanioPagina);
+    const inicio = (this.pagina() - 1) * this.tamanioPagina();
+    return this.filtrados().slice(inicio, inicio + this.tamanioPagina());
   }
   totalFiltrados() {
     return this.filtrados().length;
   }
   totalPaginas() {
-    return Math.max(1, Math.ceil(this.totalFiltrados() / this.tamanioPagina));
+    return Math.max(1, Math.ceil(this.totalFiltrados() / this.tamanioPagina()));
   }
   inicioVisible() {
-    return this.totalFiltrados() ? (this.pagina() - 1) * this.tamanioPagina + 1 : 0;
+    return this.totalFiltrados() ? (this.pagina() - 1) * this.tamanioPagina() + 1 : 0;
   }
   finVisible() {
-    return Math.min(this.pagina() * this.tamanioPagina, this.totalFiltrados());
+    return Math.min(this.pagina() * this.tamanioPagina(), this.totalFiltrados());
+  }
+  cambiarTamanioPagina(valor: number | string) {
+    const tamanio = Number(valor);
+    if (this.opcionesPagina.includes(tamanio)) this.tamanioPagina.set(tamanio);
+    this.pagina.set(1);
   }
   irPagina(pagina: number) {
     if (pagina >= 1 && pagina <= this.totalPaginas()) this.pagina.set(pagina);

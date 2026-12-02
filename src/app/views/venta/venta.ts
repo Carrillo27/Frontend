@@ -53,6 +53,7 @@ export class Venta implements OnDestroy {
   rentaModal = viewChild.required<Modal>('renta');
   busqueda = '';
   recibido: number | null = null;
+  recibidoTexto = '';
   resultados = signal<Producto[]>([]);
   error = signal('');
   errorCobro = signal('');
@@ -73,7 +74,7 @@ export class Venta implements OnDestroy {
   private rentasLocales = signal<Record<number, { inicio: number; minutos: number }>>({});
   private reloj = signal(Date.now());
   private relojInterval?: ReturnType<typeof setInterval>;
-  readonly tiemposRenta = [30, 60, 90, 120, 180];
+  readonly tiemposRenta = [15, 30, 45, 60];
   readonly fechaActual = new Intl.DateTimeFormat('es-MX', {
     day: 'numeric',
     month: 'long',
@@ -118,8 +119,13 @@ export class Venta implements OnDestroy {
   }
 
   seleccionarMetodoPago() {
-    if (!this.esEfectivo()) this.recibido = this.ticket.total();
-    else this.recibido = null;
+    if (!this.esEfectivo()) {
+      this.recibido = this.ticket.total();
+      this.recibidoTexto = String(this.ticket.total());
+    } else {
+      this.recibido = null;
+      this.recibidoTexto = '';
+    }
     this.folioPago = '';
     this.errorCobro.set('');
   }
@@ -213,7 +219,8 @@ export class Venta implements OnDestroy {
     return TARIFA_COMPUTO;
   }
   costoRenta() {
-    return Math.round((this.tarifaEquipo(this.rentaEquipo()) * this.rentaMinutos) / 60 * 100) / 100;
+    const importe = (this.tarifaEquipo(this.rentaEquipo()) * this.rentaMinutos) / 60;
+    return Math.max(1, Math.round(importe));
   }
   agregarServicioAlTicket(servicio: ServicioRenta) {
     const descripcion = [
@@ -329,8 +336,8 @@ export class Venta implements OnDestroy {
         actualizado = {
           ...actualizado,
           idRenta: idRentaLocal,
-          montoCalculado: Math.round((this.tarifaEquipo(equipo)
-            * ((anterior?.minutos || 0) + this.rentaMinutos)) / 60 * 100) / 100,
+          montoCalculado: Math.max(1, Math.round((this.tarifaEquipo(equipo)
+            * ((anterior?.minutos || 0) + this.rentaMinutos)) / 60)),
           tiempoRestanteMinutos: (anterior?.minutos || 0) + this.rentaMinutos,
         };
       }
@@ -526,6 +533,7 @@ export class Venta implements OnDestroy {
   }
   abrirCobro() {
     this.recibido = this.esEfectivo() ? null : this.ticket.total();
+    this.recibidoTexto = this.esEfectivo() ? '' : String(this.ticket.total());
     this.folioPago = '';
     this.errorCobro.set('');
     this.modal().abrir();
@@ -533,6 +541,35 @@ export class Venta implements OnDestroy {
   cambio() {
     if (!this.esEfectivo()) return 0;
     return Math.round(((this.recibido || 0) - this.ticket.total()) * 100) / 100;
+  }
+  validarRecibido(mostrar = true) {
+    if (!this.esEfectivo()) return true;
+    const texto = this.recibidoTexto.trim();
+    if (!texto) {
+      if (mostrar) this.errorCobro.set('Escribe el efectivo recibido.');
+      this.recibido = null;
+      return false;
+    }
+    // Evita negativos, letras y ceros a la izquierda como 023. Se admiten
+    // decimales con punto o coma, hasta dos posiciones.
+    if (!/^(?:0|[1-9]\d*)(?:[.,]\d{1,2})?$/.test(texto)) {
+      if (mostrar) this.errorCobro.set('El importe solo acepta números positivos; no se permiten letras, negativos ni ceros a la izquierda.');
+      this.recibido = null;
+      return false;
+    }
+    const valor = Number(texto.replace(',', '.'));
+    if (!Number.isFinite(valor) || valor <= 0) {
+      if (mostrar) this.errorCobro.set('El importe debe ser mayor que cero.');
+      this.recibido = null;
+      return false;
+    }
+    this.recibido = Math.round(valor * 100) / 100;
+    if (this.recibido < this.ticket.total()) {
+      if (mostrar) this.errorCobro.set('El efectivo recibido no cubre el total de la venta.');
+      return false;
+    }
+    this.errorCobro.set('');
+    return true;
   }
   async cobrar() {
     if (this.ocupado() || this.auth.demo() || !this.ticket.lineas().length) return;
@@ -546,6 +583,7 @@ export class Venta implements OnDestroy {
       this.errorCobro.set('Ingresa el folio o referencia del pago.');
       return;
     }
+    if (this.esEfectivo() && !this.validarRecibido()) return;
     const importeRecibido = this.esEfectivo() ? this.recibido : this.ticket.total();
     if (importeRecibido == null || !Number.isFinite(importeRecibido)
       || (this.esEfectivo() && this.cambio() < 0)) {

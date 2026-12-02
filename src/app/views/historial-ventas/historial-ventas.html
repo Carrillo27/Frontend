@@ -111,6 +111,11 @@
   </div>
   <div class="table-footer paginacion-pie">
     <span>Mostrando {{ inicioVisible() }}–{{ finVisible() }} de {{ resultados().length }} {{ resultados().length === 1 ? 'venta' : 'ventas' }}</span>
+    <label class="selector-pagina">Registros por página
+      <select [ngModel]="tamanioPagina()" (ngModelChange)="cambiarTamanioPagina($event)" aria-label="Registros por página">
+        @for (opcion of opcionesPagina; track opcion) { <option [ngValue]="opcion">{{ opcion }}</option> }
+      </select>
+    </label>
     @if (totalPaginas() > 1) {
       <nav class="paginacion" aria-label="Paginación del historial de ventas">
         <button type="button" class="boton-pagina" (click)="irPagina(pagina() - 1)" [disabled]="pagina() === 1">

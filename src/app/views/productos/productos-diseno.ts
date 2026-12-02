@@ -85,6 +85,39 @@ export const productosDiseno: Catalogo = {
       stock: '5',
       minimo: '8',
     },
+    {
+      codigo: '7501003', producto: 'Lápiz HB', categoria: 'Papelería y Mercería', compra: '2', venta: '5', stock: '60', minimo: '10',
+    },
+    {
+      codigo: '7501004', producto: 'Borrador blanco', categoria: 'Papelería y Mercería', compra: '3', venta: '7', stock: '42', minimo: '8',
+    },
+    {
+      codigo: '7501005', producto: 'Regla 30 cm', categoria: 'Papelería y Mercería', compra: '6', venta: '12', stock: '24', minimo: '5',
+    },
+    {
+      codigo: '7501006', producto: 'Marcador permanente', categoria: 'Papelería y Mercería', compra: '9', venta: '16', stock: '31', minimo: '6',
+    },
+    {
+      codigo: '7501007', producto: 'Carpeta tamaño carta', categoria: 'Papelería y Mercería', compra: '14', venta: '25', stock: '18', minimo: '4',
+    },
+    {
+      codigo: '7501008', producto: 'Memoria USB 32 GB', categoria: 'Cómputo y Electrónica', compra: '90', venta: '135', stock: '12', minimo: '3',
+    },
+    {
+      codigo: '7501009', producto: 'Cable USB-C', categoria: 'Cómputo y Electrónica', compra: '35', venta: '60', stock: '15', minimo: '3',
+    },
+    {
+      codigo: '7501010', producto: 'Audífonos básicos', categoria: 'Cómputo y Electrónica', compra: '55', venta: '85', stock: '9', minimo: '2',
+    },
+    {
+      codigo: '7501011', producto: 'Papel fotográfico', categoria: 'Servicios e Impresiones', compra: '40', venta: '65', stock: '20', minimo: '5',
+    },
+    {
+      codigo: '7501012', producto: 'Sobre para regalo', categoria: 'Regalos y Envolturas', compra: '5', venta: '12', stock: '35', minimo: '8',
+    },
+    {
+      codigo: '7501013', producto: 'Moño decorativo', categoria: 'Regalos y Envolturas', compra: '4', venta: '10', stock: '28', minimo: '6',
+    },
   ],
   conexion: (api) => {
     // La pantalla elige la categoría por nombre; la API necesita su identificador.

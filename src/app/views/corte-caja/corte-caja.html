@@ -84,7 +84,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (cierre of historialCierres(); track cierre.id) {
+        @for (cierre of cierresPagina(); track cierre.id) {
           <tr>
             <td><strong>{{ cierre.id }}</strong></td>
             <td>{{ cierre.fecha }}</td>
@@ -100,6 +100,21 @@
         }
       </tbody>
     </table>
+  </div>
+  <div class="tabla-cierres-pie paginacion-pie">
+    <span>Mostrando {{ inicioCierres() }}–{{ finCierres() }} de {{ historialCierres().length }} cierres</span>
+    <label class="selector-pagina">Registros por página
+      <select [ngModel]="tamanioPagina()" (ngModelChange)="cambiarTamanioPagina($event)" aria-label="Registros por página">
+        @for (opcion of opcionesPagina; track opcion) { <option [ngValue]="opcion">{{ opcion }}</option> }
+      </select>
+    </label>
+    @if (totalPaginas() > 1) {
+      <nav class="paginacion" aria-label="Paginación del historial de cierres">
+        <button type="button" class="boton-pagina" (click)="irPagina(pagina() - 1)" [disabled]="pagina() === 1">Anterior</button>
+        <span>Página {{ pagina() }} de {{ totalPaginas() }}</span>
+        <button type="button" class="boton-pagina" (click)="irPagina(pagina() + 1)" [disabled]="pagina() === totalPaginas()">Siguiente</button>
+      </nav>
+    }
   </div>
 </section>
 <app-modal #operacionModal [titulo]="titulos[operacion]" [bloqueado]="ocupado()"
