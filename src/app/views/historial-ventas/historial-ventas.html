@@ -171,7 +171,7 @@
     </div>
     <div class="form-actions">
       <strong>Total: {{ venta.total | currency: 'MXN' : 'symbol-narrow' }}</strong
-      ><button class="boton" disabled title="La impresión se conectará al ticket real">
+      ><button class="boton" (click)="imprimirTicket(venta)" [disabled]="!venta.items.length" title="Imprimir ticket térmico de 80 mm">
         Imprimir ticket</button
       ><button class="boton boton-contorno" (click)="modal.cerrar()">Cerrar</button>
     </div>

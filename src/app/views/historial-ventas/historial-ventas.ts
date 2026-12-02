@@ -21,6 +21,8 @@ interface Venta {
   estado: string;
   total: number;
   items: Linea[];
+  montoRecibido?: number;
+  folioPago?: string | null;
 }
 interface VentaApi {
   idVenta: number;
@@ -47,6 +49,11 @@ interface ReporteVentasApi {
 }
 interface DetalleApi {
   lineas: Linea[];
+  usuario?: string;
+  metodoPago?: string | null;
+  total?: number;
+  montoRecibido?: number;
+  folioPago?: string | null;
 }
 
 const iso = (d: Date) =>
@@ -406,10 +413,62 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
     if (!this.real || v.items.length) return;
     try {
       const d = await this.api.get<DetalleApi>(`ventas/${v.id}`);
-      this.selected.set({ ...v, items: d.lineas });
+      this.selected.set({
+        ...v,
+        items: d.lineas,
+        usuario: d.usuario ?? v.usuario,
+        metodo: d.metodoPago ?? v.metodo,
+        total: d.total ?? v.total,
+        montoRecibido: d.montoRecibido,
+        folioPago: d.folioPago,
+      });
     } catch (e) {
       this.detalleError.set(mensajeError(e));
     }
+  }
+
+  imprimirTicket(venta: Venta) {
+    if (!venta.items.length) {
+      this.detalleError.set('Espera a que cargue el detalle de la venta para imprimir el ticket.');
+      return;
+    }
+    const ventana = window.open('', '_blank', 'width=420,height=720');
+    if (!ventana) {
+      this.detalleError.set('Permite las ventanas emergentes para imprimir el ticket.');
+      return;
+    }
+    const moneda = new Intl.NumberFormat('es-MX', {
+      style: 'currency',
+      currency: 'MXN',
+    });
+    const escapar = (valor: unknown) =>
+      String(valor ?? '').replace(/[&<>"']/g, (caracter) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      })[caracter] || caracter);
+    const filas = venta.items.map((item) => `<tr>
+      <td class="descripcion">${escapar(item.descripcion)}</td>
+      <td class="cantidad">${item.cantidad}</td>
+      <td class="importe">${moneda.format(item.precioUnitario)}</td>
+      <td class="importe">${moneda.format(item.importe)}</td>
+    </tr>`).join('');
+    const fecha = `${this.fechaVisible(venta.fecha)} · ${venta.hora}`;
+    const esEfectivo = venta.metodo.trim().toLocaleLowerCase() === 'efectivo';
+    const pago = esEfectivo && venta.montoRecibido != null
+      ? `<div class="linea"><span>Recibido</span><span>${moneda.format(venta.montoRecibido)}</span></div>
+         <div class="linea"><span>Cambio</span><span>${moneda.format(Math.max(0, venta.montoRecibido - venta.total))}</span></div>`
+      : venta.folioPago
+        ? `<div class="linea"><span>Referencia</span><span>${escapar(venta.folioPago)}</span></div>`
+        : '';
+    ventana.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Ticket #${escapar(venta.id)}</title><style>
+      @page{size:80mm auto;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#111;font-family:Arial,Helvetica,sans-serif;font-size:11px}body{width:80mm;padding:5mm 4mm}.ticket{text-align:left}.encabezado{text-align:center;border-bottom:1px dashed #111;padding-bottom:4mm;margin-bottom:3mm}.empresa{font-size:17px;font-weight:700;letter-spacing:.04em}.subtitulo{font-size:11px;margin-top:2mm}.datos{font-size:10px;border-bottom:1px dashed #111;padding-bottom:3mm;margin-bottom:3mm}.linea{display:flex;justify-content:space-between;gap:8px;margin:1.5mm 0}.linea span:last-child{text-align:right}.tabla{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10px}.tabla th{border-bottom:1px solid #111;padding:1.5mm 0;text-align:left}.tabla td{padding:1.5mm 0;vertical-align:top;border-bottom:1px dotted #aaa}.tabla .descripcion{width:43%;overflow-wrap:anywhere}.tabla .cantidad{width:12%;text-align:center}.tabla .importe{width:22.5%;text-align:right;white-space:nowrap}.totales{border-top:1px dashed #111;margin-top:3mm;padding-top:2mm}.total{font-size:15px;font-weight:700;border-top:1px solid #111;border-bottom:1px solid #111;padding:2mm 0;margin-top:2mm}.pie{text-align:center;border-top:1px dashed #111;margin-top:4mm;padding-top:3mm;font-size:10px;line-height:1.4}.no-print{display:none}@media print{body{width:80mm}}
+    </style></head><body><main class="ticket"><header class="encabezado"><div class="empresa">PAPELERÍA SOL</div><div class="subtitulo">Ticket de venta #${escapar(venta.id)}</div></header><section class="datos"><div class="linea"><span>Fecha y hora</span><span>${escapar(fecha)}</span></div><div class="linea"><span>Cajero</span><span>${escapar(venta.usuario)}</span></div><div class="linea"><span>Método de pago</span><span>${escapar(venta.metodo)}</span></div>${pago}</section><table class="tabla"><thead><tr><th class="descripcion">Descripción</th><th class="cantidad">Cant.</th><th class="importe">P. unit.</th><th class="importe">Importe</th></tr></thead><tbody>${filas}</tbody></table><section class="totales"><div class="linea total"><span>TOTAL</span><span>${moneda.format(venta.total)}</span></div></section><footer class="pie">Gracias por su compra.<br>Papelería Sol</footer></main></body></html>`);
+    ventana.document.close();
+    ventana.focus();
+    ventana.setTimeout(() => ventana.print(), 150);
   }
 }
 

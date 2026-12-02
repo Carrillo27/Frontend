@@ -28,6 +28,13 @@ interface ServicioRenta {
   precioVigente: number;
   activo?: boolean;
 }
+interface MetodoPago {
+  idMetodo: number;
+  nombre: string;
+  tipo: string;
+  requiereFolio: boolean;
+  activo?: boolean;
+}
 const TARIFA_COMPUTO = 10;
 const esRentaComputo = (tipo: string) => tipo
   .normalize('NFD')
@@ -55,6 +62,9 @@ export class Venta implements OnDestroy {
   /** Equipos de la sucursal para mostrar disponibilidad y estado en Caja. */
   equipos = signal<Equipo[]>([]);
   rentaServicios = signal<ServicioRenta[]>([]);
+  metodosPago = signal<MetodoPago[]>([]);
+  metodoPagoId: number | null = null;
+  folioPago = '';
   equipoSeleccionado = signal<number | null>(null);
   rentaEquipo = signal<Equipo | null>(null);
   rentaAccion = signal<'ocupar' | 'ampliar'>('ocupar');
@@ -73,6 +83,45 @@ export class Venta implements OnDestroy {
     this.relojInterval = setInterval(() => this.reloj.set(Date.now()), 1_000);
     void this.cargarEquipos();
     void this.cargarServiciosRenta();
+    void this.cargarMetodosPago();
+  }
+
+  private async cargarMetodosPago() {
+    if (this.auth.demo()) {
+      const demo: MetodoPago[] = [
+        { idMetodo: 2, nombre: 'Efectivo', tipo: 'Efectivo', requiereFolio: false, activo: true },
+        { idMetodo: 3, nombre: 'Tarjeta de crédito', tipo: 'Tarjeta', requiereFolio: true, activo: true },
+        { idMetodo: 4, nombre: 'Tarjeta de débito', tipo: 'Tarjeta', requiereFolio: true, activo: true },
+        { idMetodo: 5, nombre: 'Transferencia bancaria', tipo: 'Transferencia', requiereFolio: true, activo: true },
+      ];
+      this.metodosPago.set(demo);
+      this.metodoPagoId = 2;
+      return;
+    }
+    try {
+      const lista = await this.api.get<MetodoPago[]>('metodos-pago');
+      const activos = lista.filter((metodo) => metodo.activo !== false);
+      this.metodosPago.set(activos);
+      this.metodoPagoId = activos.find((metodo) => metodo.tipo.trim().toLocaleLowerCase() === 'efectivo')?.idMetodo
+        ?? activos[0]?.idMetodo ?? null;
+    } catch (e) {
+      this.error.set(mensajeError(e));
+    }
+  }
+
+  metodoSeleccionado() {
+    return this.metodosPago().find((metodo) => metodo.idMetodo === this.metodoPagoId) ?? null;
+  }
+
+  esEfectivo() {
+    return this.metodoSeleccionado()?.tipo === 'Efectivo';
+  }
+
+  seleccionarMetodoPago() {
+    if (!this.esEfectivo()) this.recibido = this.ticket.total();
+    else this.recibido = null;
+    this.folioPago = '';
+    this.errorCobro.set('');
   }
 
   private async cargarServiciosRenta() {
@@ -89,8 +138,11 @@ export class Venta implements OnDestroy {
     }
     try {
       const lista = await this.api.get<ServicioRenta[]>('servicios');
-      const activos = lista.filter((servicio) => servicio.activo !== false && Number(servicio.precioVigente) > 0);
-      const renta = activos.find((servicio) => esRentaComputo(servicio.tipoServicio));
+      const configurados = lista.filter((servicio) => Number(servicio.precioVigente) > 0);
+      // La tarifa interna puede estar inactiva en el catálogo visible: no se
+      // vende como servicio de mostrador, pero sigue identificando las rentas.
+      const renta = configurados.find((servicio) => esRentaComputo(servicio.tipoServicio));
+      const activos = configurados.filter((servicio) => servicio.activo !== false);
       this.rentaServicios.set(activos.filter((servicio) => !esRentaComputo(servicio.tipoServicio)));
       this.rentaServicioId = renta?.idServicio ?? null;
       if (!renta) this.error.set('No está configurada la tarifa interna de renta de computadoras.');
@@ -342,15 +394,17 @@ export class Venta implements OnDestroy {
         terminada = await this.api.put<RentaRespuesta>(`renta-computo/${equipo.idRenta}/terminar`, {});
       }
       if (equipo.idRenta) {
-        const linea = this.rentaTicket(equipo.idRenta);
-        const minutosBase = linea?.minutos || Math.max(1, this.tiempoUso(equipo));
-        const costo = Number(terminada.montoCalculado ?? (this.tarifaEquipo(equipo) * minutosBase / 60));
-        // Al terminar antes del tiempo reservado, el backend calcula el
-        // importe real. La duración del ticket debe salir de ese importe,
-        // no de los minutos originalmente seleccionados.
-        const minutos = terminada.montoCalculado != null
-          ? this.minutosPorCosto(costo, minutosBase)
-          : minutosBase;
+        const linea = this.ticket.lineas().find((item) => item.renta?.idRenta === equipo.idRenta);
+        const minutos = linea?.renta?.minutos
+          || (terminada.montoCalculado != null
+            ? this.minutosPorCosto(Number(terminada.montoCalculado), Math.max(1, this.tiempoUso(equipo)))
+            : Math.max(1, this.tiempoUso(equipo)));
+        // La sesión se puede terminar antes, pero se cobra el tiempo que se
+        // contrató al ocuparla. Si la línea ya está en el ticket, conservamos
+        // exactamente su importe; si no, usamos el monto reservado guardado
+        // por el backend.
+        const costo = Number(linea?.producto.precioVenta ?? terminada.montoCalculado
+          ?? (this.tarifaEquipo(equipo) * minutos / 60));
         // La página puede haberse recargado mientras la sesión seguía activa.
         // En ese caso ya no existe la línea local del ticket: actualizarRenta
         // no encuentra nada y el importe se perdía al cobrar. Conservamos la
@@ -359,7 +413,7 @@ export class Venta implements OnDestroy {
         if (idServicio <= 0) {
           throw new Error('No está configurada la tarifa interna de renta de computadoras.');
         }
-        const producto = this.productoRenta(equipo, minutos, costo);
+        const producto = linea?.producto ?? this.productoRenta(equipo, minutos, costo);
         const actualizada = this.ticket.actualizarRenta(equipo.idRenta, producto, {
           idRenta: equipo.idRenta,
           idServicio,
@@ -471,16 +525,30 @@ export class Venta implements OnDestroy {
     if (confirm('¿Vaciar el ticket sin cobrar?')) this.ticket.limpiar();
   }
   abrirCobro() {
-    this.recibido = null;
+    this.recibido = this.esEfectivo() ? null : this.ticket.total();
+    this.folioPago = '';
     this.errorCobro.set('');
     this.modal().abrir();
   }
   cambio() {
+    if (!this.esEfectivo()) return 0;
     return Math.round(((this.recibido || 0) - this.ticket.total()) * 100) / 100;
   }
   async cobrar() {
     if (this.ocupado() || this.auth.demo() || !this.ticket.lineas().length) return;
-    if (this.recibido == null || !Number.isFinite(this.recibido) || this.cambio() < 0) {
+    const metodo = this.metodoSeleccionado();
+    if (!metodo) {
+      this.errorCobro.set('Selecciona un método de pago.');
+      return;
+    }
+    const folio = this.folioPago.trim();
+    if (metodo.requiereFolio && !folio) {
+      this.errorCobro.set('Ingresa el folio o referencia del pago.');
+      return;
+    }
+    const importeRecibido = this.esEfectivo() ? this.recibido : this.ticket.total();
+    if (importeRecibido == null || !Number.isFinite(importeRecibido)
+      || (this.esEfectivo() && this.cambio() < 0)) {
       this.errorCobro.set('El importe recibido no cubre el total.');
       return;
     }
@@ -501,11 +569,14 @@ export class Venta implements OnDestroy {
           acumulados.set(idServicio, (acumulados.get(idServicio) || 0) + cantidad);
           return acumulados;
         }, new Map<number, number>()).entries()).map(([idServicio, cantidad]) => ({ idServicio, cantidad })),
-        recibido: this.recibido,
+        idMetodoPago: metodo.idMetodo,
+        folioPago: metodo.requiereFolio ? folio : null,
+        recibido: importeRecibido,
         totalEsperado: this.ticket.total(),
       });
       this.recibo.set(respuesta);
       this.ticket.limpiar();
+      this.folioPago = '';
       this.resultados.set([]);
       this.ocupado.set(false);
       this.modal().cerrar(true);

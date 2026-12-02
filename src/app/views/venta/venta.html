@@ -197,11 +197,16 @@
       <div class="importe"><span>Subtotal</span><span>{{ ticket.total() | currency: 'MXN' : 'symbol-narrow' }}</span></div>
       <div class="importe total"><strong>Total a pagar</strong><strong>{{ ticket.total() | currency: 'MXN' : 'symbol-narrow' }}</strong></div>
       <label for="metodo">Método de pago</label>
-      <select id="metodo" disabled><option>En efectivo</option></select>
+      <select id="metodo" name="metodoPago" [(ngModel)]="metodoPagoId"
+        (ngModelChange)="seleccionarMetodoPago()" [disabled]="ocupado() || !metodosPago().length">
+        @for (metodo of metodosPago(); track metodo.idMetodo) {
+          <option [ngValue]="metodo.idMetodo">{{ metodo.nombre }}</option>
+        }
+      </select>
       <button
         class="boton cobrar"
         (click)="abrirCobro()"
-        [disabled]="auth.demo() || !ticket.lineas().length || ocupado()"
+        [disabled]="auth.demo() || !ticket.lineas().length || ocupado() || !metodoSeleccionado()"
       >
         Cobrar <span aria-hidden="true">→</span>
       </button>
@@ -256,19 +261,35 @@
     <p>
       Total a pagar: <strong>{{ ticket.total() | currency: 'MXN' : 'symbol-narrow' }}</strong>
     </p>
-    <label class="campo"
-      >Efectivo recibido (MXN)<input
-        type="number"
-        name="recibido"
-        [(ngModel)]="recibido"
-        [min]="ticket.total()"
-        step="0.01"
-        required
-        [disabled]="ocupado()"
-    /></label>
-    <p>
-      Cambio: <strong>{{ cambio() | currency: 'MXN' : 'symbol-narrow' }}</strong>
-    </p>
+    <p class="metodo-confirmado">Método: <strong>{{ metodoSeleccionado()?.nombre || 'No seleccionado' }}</strong></p>
+    @if (esEfectivo()) {
+      <label class="campo"
+        >Efectivo recibido (MXN)<input
+          type="number"
+          name="recibido"
+          [(ngModel)]="recibido"
+          [min]="ticket.total()"
+          step="0.01"
+          required
+          [disabled]="ocupado()"
+      /></label>
+      <p>
+        Cambio: <strong>{{ cambio() | currency: 'MXN' : 'symbol-narrow' }}</strong>
+      </p>
+    } @else {
+      <p>El cobro se registrará por el total exacto mediante {{ metodoSeleccionado()?.nombre }}.</p>
+      @if (metodoSeleccionado()?.requiereFolio) {
+        <label class="campo">Folio o referencia<input
+          type="text"
+          name="folioPago"
+          [(ngModel)]="folioPago"
+          maxlength="100"
+          required
+          [disabled]="ocupado()"
+          placeholder="Ej. autorización o referencia"
+        /></label>
+      }
+    }
     @if (errorCobro()) {
       <p role="alert" class="error">{{ errorCobro() }}</p>
     }
@@ -283,7 +304,7 @@
       ><button
         class="boton"
         type="submit"
-        [disabled]="ocupado() || recibido === null || cambio() < 0"
+        [disabled]="ocupado() || !metodoSeleccionado() || (esEfectivo() && (recibido === null || cambio() < 0)) || (!!metodoSeleccionado()?.requiereFolio && !folioPago.trim())"
       >
         {{ ocupado() ? 'Registrando…' : 'Confirmar cobro' }}
       </button>
