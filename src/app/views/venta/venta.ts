@@ -10,14 +10,18 @@ interface Equipo {
   numeroEquipo: number;
   estadoActual: string;
   idRenta?: number;
+  idVenta?: number | null;
+  pagada?: boolean;
   tarifaPorHora?: number;
+  montoCalculado?: number | null;
   tiempoUsoMinutos?: number;
   tiempoRestanteMinutos?: number;
+  idRentaPendiente?: number | null;
+  montoPendiente?: number | null;
 }
 interface RentaRespuesta extends Equipo {
   idServicio?: number;
   precioServicio?: number;
-  montoCalculado?: number;
 }
 interface ServicioRenta {
   idServicio: number;
@@ -74,6 +78,7 @@ export class Venta implements OnDestroy {
   private rentasLocales = signal<Record<number, { inicio: number; minutos: number }>>({});
   private reloj = signal(Date.now());
   private relojInterval?: ReturnType<typeof setInterval>;
+  private vencidasNotificadas = new Set<number>();
   readonly tiemposRenta = [15, 30, 45, 60];
   readonly fechaActual = new Intl.DateTimeFormat('es-MX', {
     day: 'numeric',
@@ -81,7 +86,10 @@ export class Venta implements OnDestroy {
     year: 'numeric',
   }).format(new Date());
   constructor() {
-    this.relojInterval = setInterval(() => this.reloj.set(Date.now()), 1_000);
+    this.relojInterval = setInterval(() => {
+      this.reloj.set(Date.now());
+      this.verificarVencidas();
+    }, 1_000);
     void this.cargarEquipos();
     void this.cargarServiciosRenta();
     void this.cargarMetodosPago();
@@ -186,22 +194,27 @@ export class Venta implements OnDestroy {
       this.equipos.set(lista);
       const activas = lista.filter((equipo) => equipo.estadoActual === 'En uso'
         && typeof equipo.tiempoRestanteMinutos === 'number');
-      if (activas.length) {
-        const ahora = Date.now();
-        this.rentasLocales.set(Object.fromEntries(activas.map((equipo) => {
-          // El listado ya trae el tiempo transcurrido y el restante calculados
-          // por el backend. Conservamos ambos al reconstruir el reloj local;
-          // así una recarga no reinicia el cronómetro ni reduce el importe.
-          const transcurridos = Math.max(0, Number(equipo.tiempoUsoMinutos || 0));
-          const restantes = Math.max(0, Number(equipo.tiempoRestanteMinutos || 0));
-          return [equipo.idEquipo, {
-            inicio: ahora - transcurridos * 60_000,
-            minutos: transcurridos + restantes,
-          }];
-        })));
+      const ahora = Date.now();
+      this.rentasLocales.set(Object.fromEntries(activas.map((equipo) => {
+        // El listado ya trae el tiempo transcurrido y el restante calculados
+        // por el backend. Conservamos ambos al reconstruir el reloj local;
+        // así una recarga no reinicia el cronómetro ni reduce el importe.
+        const transcurridos = Math.max(0, Number(equipo.tiempoUsoMinutos || 0));
+        const restantes = Math.max(0, Number(equipo.tiempoRestanteMinutos || 0));
+        return [equipo.idEquipo, {
+          inicio: ahora - transcurridos * 60_000,
+          minutos: transcurridos + restantes,
+        }];
+      })));
+      for (const id of [...this.vencidasNotificadas]) {
+        if (!activas.some((equipo) => equipo.idRenta === id)) {
+          this.vencidasNotificadas.delete(id);
+        }
       }
-      const inicial = lista.find((equipo) => equipo.estadoActual === 'Disponible');
-      if (inicial) this.equipoSeleccionado.set(inicial.numeroEquipo);
+      if (!this.equipoSeleccionado()) {
+        const inicial = lista.find((equipo) => equipo.estadoActual === 'Disponible');
+        if (inicial) this.equipoSeleccionado.set(inicial.numeroEquipo);
+      }
     } catch (e) {
       this.error.set(mensajeError(e));
     }
@@ -267,8 +280,7 @@ export class Venta implements OnDestroy {
     }
     return typeof equipo.tiempoRestanteMinutos === 'number' ? Math.max(0, equipo.tiempoRestanteMinutos) : null;
   }
-  tiempoRestanteSegundos(equipo: Equipo) {
-    this.reloj();
+  private calcularSegundosRestantes(equipo: Equipo) {
     const local = this.rentasLocales()[equipo.idEquipo];
     if (local) {
       const transcurridos = Math.floor((Date.now() - local.inicio) / 1000);
@@ -277,6 +289,21 @@ export class Venta implements OnDestroy {
     return typeof equipo.tiempoRestanteMinutos === 'number'
       ? Math.max(0, Math.round(equipo.tiempoRestanteMinutos * 60))
       : null;
+  }
+  tiempoRestanteSegundos(equipo: Equipo) {
+    this.reloj();
+    return this.calcularSegundosRestantes(equipo);
+  }
+  private verificarVencidas() {
+    if (this.auth.demo()) return;
+    const porLiberar = this.equipos().some((equipo) => {
+      if (equipo.estadoActual !== 'En uso' || !equipo.idRenta) return false;
+      if (this.vencidasNotificadas.has(equipo.idRenta)) return false;
+      if (this.calcularSegundosRestantes(equipo) !== 0) return false;
+      this.vencidasNotificadas.add(equipo.idRenta);
+      return true;
+    });
+    if (porLiberar) void this.cargarEquipos();
   }
   tiempoRestanteTexto(equipo: Equipo) {
     const segundos = this.tiempoRestanteSegundos(equipo);
@@ -341,13 +368,17 @@ export class Venta implements OnDestroy {
           tiempoRestanteMinutos: (anterior?.minutos || 0) + this.rentaMinutos,
         };
       }
+      const esNuevaExtension = this.rentaAccion() === 'ampliar'
+        && equipo.idRenta != null
+        && actualizado.idRenta != null
+        && Number(actualizado.idRenta) !== equipo.idRenta;
       const idRenta = Number(actualizado.idRenta || equipo.idRenta || -(Date.now()));
-      const minutosPrevios = this.rentaTicket(equipo.idRenta)?.minutos;
-      const minutosTotales = this.rentaAccion() === 'ampliar'
+      const minutosPrevios = esNuevaExtension ? undefined : this.rentaTicket(equipo.idRenta)?.minutos;
+      const minutosTotales = this.rentaAccion() === 'ampliar' && !esNuevaExtension
         ? (minutosPrevios || 0) + this.rentaMinutos
         : this.rentaMinutos;
       const costoTotal = Number(actualizado.montoCalculado ?? costo);
-      const minutosTicket = this.rentaAccion() === 'ocupar'
+      const minutosTicket = this.rentaAccion() === 'ocupar' || esNuevaExtension
         ? this.rentaMinutos
         : minutosPrevios != null
           ? minutosPrevios + this.rentaMinutos
@@ -356,8 +387,9 @@ export class Venta implements OnDestroy {
               : minutosTotales);
       const servicioId = Number(actualizado.idServicio || this.rentaServicioId || 0);
       if (servicioId <= 0) throw new Error('No está configurada la tarifa interna de renta de computadoras.');
-      const productoRenta = this.productoRenta(equipo, minutosTicket, costoTotal);
+      const productoRenta = this.productoRenta({ ...equipo, idRenta }, minutosTicket, costoTotal);
       const actualizada = this.rentaAccion() === 'ampliar'
+        && !esNuevaExtension
         && equipo.idRenta
         && this.ticket.actualizarRenta(equipo.idRenta, productoRenta, {
           idRenta,
@@ -379,7 +411,14 @@ export class Venta implements OnDestroy {
         },
       }));
       this.equipos.update((equipos) => equipos.map((item) => item.idEquipo === equipo.idEquipo
-        ? { ...item, ...actualizado, estadoActual: 'En uso' }
+        ? {
+            ...item,
+            ...actualizado,
+            estadoActual: 'En uso',
+            pagada: esNuevaExtension || this.rentaAccion() === 'ocupar'
+              ? false
+              : Boolean(actualizado.pagada ?? item.pagada),
+          }
         : item));
       this.rentaModal().cerrar(true);
     } catch (e) {
@@ -401,7 +440,8 @@ export class Venta implements OnDestroy {
       if (!this.auth.demo() && equipo.idRenta) {
         terminada = await this.api.put<RentaRespuesta>(`renta-computo/${equipo.idRenta}/terminar`, {});
       }
-      if (equipo.idRenta) {
+      const yaPagada = Boolean(equipo.pagada || terminada.pagada || terminada.idVenta != null);
+      if (equipo.idRenta && !yaPagada) {
         const linea = this.ticket.lineas().find((item) => item.renta?.idRenta === equipo.idRenta);
         const minutos = linea?.renta?.minutos
           || (terminada.montoCalculado != null
@@ -435,14 +475,26 @@ export class Venta implements OnDestroy {
           });
         }
       }
-      this.equipos.update((equipos) => equipos.map((item) => item.idEquipo === equipo.idEquipo
-        ? { ...item, estadoActual: 'Disponible', idRenta: undefined, tiempoRestanteMinutos: undefined, tarifaPorHora: undefined }
-        : item));
       this.rentasLocales.update((rentas) => {
         const copia = { ...rentas };
         delete copia[equipo.idEquipo];
         return copia;
       });
+      if (this.auth.demo()) {
+        this.equipos.update((equipos) => equipos.map((item) => item.idEquipo === equipo.idEquipo
+          ? {
+              ...item,
+              estadoActual: 'Disponible',
+              idRenta: undefined,
+              idVenta: undefined,
+              pagada: false,
+              tiempoRestanteMinutos: undefined,
+              tarifaPorHora: undefined,
+            }
+          : item));
+      } else {
+        await this.cargarEquipos();
+      }
       this.rentaModal().cerrar(true);
     } catch (e) {
       this.error.set(mensajeError(e));
@@ -465,7 +517,26 @@ export class Venta implements OnDestroy {
   private minutosPorCosto(costo: number, alternativa: number) {
     const tarifa = this.tarifaEquipo(this.rentaEquipo());
     if (!Number.isFinite(costo) || costo <= 0 || tarifa <= 0) return alternativa;
-    return Math.round((costo / tarifa) * 60 * 100) / 100;
+    const minutosExactos = (costo / tarifa) * 60;
+    return Math.max(15, Math.round(minutosExactos / 15) * 15);
+  }
+  tieneEnTicket(idRenta?: number | null) {
+    return idRenta != null && this.ticket.lineas().some((linea) => linea.renta?.idRenta === idRenta);
+  }
+  recuperarCobroPendiente(equipo: Equipo, idRenta: number, monto?: number | null) {
+    if (!this.rentaServicioId) {
+      this.error.set('No está configurada la tarifa interna de renta de computadoras.');
+      return;
+    }
+    const importe = Number(monto || this.tarifaEquipo(equipo));
+    const minutos = this.minutosPorCosto(importe, 15);
+    const producto = this.productoRenta({ ...equipo, idRenta }, minutos, importe);
+    this.ticket.agregarRenta(producto, {
+      idRenta,
+      idServicio: this.rentaServicioId,
+      minutos,
+    });
+    this.rentaModal().cerrar(true);
   }
   private rentaTicket(idRenta?: number) {
     return idRenta == null ? undefined : this.ticket.lineas().find((linea) => linea.renta?.idRenta === idRenta)?.renta;
@@ -595,6 +666,11 @@ export class Venta implements OnDestroy {
     this.errorCobro.set('');
     try {
       const lineas = this.ticket.lineas();
+      const rentas = Array.from(new Set(
+        lineas
+          .filter((l) => l.renta && l.renta.idRenta > 0)
+          .map((l) => l.renta!.idRenta),
+      ));
       const respuesta = await this.api.post<Resultado>('ventas', {
         lineas: lineas.filter((l) => !l.renta && !l.servicio)
           .map((l) => ({ idProducto: l.producto.idProducto, cantidad: l.cantidad })),
@@ -611,6 +687,7 @@ export class Venta implements OnDestroy {
           idServicio,
           cantidad: Math.round(cantidad * 10_000) / 10_000,
         })),
+        rentas,
         idMetodoPago: metodo.idMetodo,
         folioPago: metodo.requiereFolio ? folio : null,
         recibido: importeRecibido,
@@ -622,6 +699,7 @@ export class Venta implements OnDestroy {
       this.resultados.set([]);
       this.ocupado.set(false);
       this.modal().cerrar(true);
+      void this.cargarEquipos();
     } catch (e) {
       this.errorCobro.set(mensajeError(e));
     } finally {

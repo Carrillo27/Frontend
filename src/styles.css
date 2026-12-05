@@ -668,3 +668,67 @@ fieldset {
     flex: 1 1 130px;
   }
 }
+
+.venta-pagina .equipo.falta-pago {
+  background: #fff9f2;
+  border-color: #e4a96b;
+}
+
+.venta-pagina .equipo-estado-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.venta-pagina .estado-pago {
+  font-style: normal;
+  font-size: 8.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.venta-pagina .estado-pago.pagada {
+  background: #dcf3e4;
+  color: #176447;
+}
+
+.venta-pagina .estado-pago.pendiente {
+  background: #fff1cc;
+  color: #8a5600;
+}
+
+.venta-pagina .estado-pago.falta-pago {
+  background: #fde2df;
+  color: #9b2f27;
+}
+
+.renta-alerta-pago {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 9px 11px;
+  border: 1px solid #e4b67a;
+  border-radius: 9px;
+  background: #fff7eb;
+  font-size: 11px;
+}
+
+.renta-alerta-pago strong,
+.renta-alerta-pago span {
+  display: block;
+}
+
+.renta-alerta-pago strong {
+  color: #7d4500;
+}
+
+.renta-alerta-pago .en-ticket-aviso {
+  color: #1e684f;
+  font-weight: 600;
+}

@@ -35,6 +35,7 @@
           class="equipo"
           [class.en-uso]="e.estadoActual === 'En uso'"
           [class.sin-servicio]="e.estadoActual === 'Sin servicio'"
+          [class.falta-pago]="e.estadoActual === 'Disponible' && !!e.idRentaPendiente"
           [class.seleccionado]="equipoSeleccionado() === e.numeroEquipo"
           [attr.aria-pressed]="equipoSeleccionado() === e.numeroEquipo"
           [disabled]="e.estadoActual === 'Sin servicio'"
@@ -42,8 +43,15 @@
           [attr.aria-label]="(e.estadoActual === 'En uso' ? 'Administrar ' : 'Ocupar ') + 'PC ' + e.numeroEquipo"
         >
           <span class="equipo-nombre"><span><i class="monitor" aria-hidden="true"></i>PC {{ e.numeroEquipo.toString().padStart(2, '0') }}</span>@if (e.estadoActual === 'En uso') {<b class="equipo-cronometro" title="Tiempo restante">{{ tiempoRestanteCorto(e) }}</b>}</span>
-          <span>{{ e.estadoActual === 'En uso' ? 'En uso' : e.estadoActual === 'Sin servicio' ? 'Sin servicio' : 'Disponible' }}</span>
-          <small>{{ e.estadoActual === 'En uso' ? 'Tiempo activo' : e.estadoActual === 'Sin servicio' ? 'Fuera de línea' : 'Sin sesión · pulsa para ocupar' }}</small>
+          <span class="equipo-estado-fila">
+            <span>{{ e.estadoActual === 'En uso' ? 'En uso' : e.estadoActual === 'Sin servicio' ? 'Sin servicio' : 'Disponible' }}</span>
+            @if (e.estadoActual === 'En uso') {
+              <em class="estado-pago" [class.pagada]="e.pagada" [class.pendiente]="!e.pagada">{{ e.pagada ? 'Pagada' : 'Pago pendiente' }}</em>
+            } @else if (e.estadoActual === 'Disponible' && e.idRentaPendiente) {
+              <em class="estado-pago falta-pago">Falta pago · {{ e.montoPendiente | currency: 'MXN' : 'symbol-narrow' }}</em>
+            }
+          </span>
+          <small>{{ e.estadoActual === 'En uso' ? 'Tiempo activo' : e.estadoActual === 'Sin servicio' ? 'Fuera de línea' : e.idRentaPendiente ? 'Sesión terminada sin cobrar' : 'Sin sesión · pulsa para ocupar' }}</small>
           @if (equipoSeleccionado() === e.numeroEquipo && e.estadoActual !== 'Sin servicio') {
             <small>Ocupar / administrar</small>
           }
@@ -220,6 +228,26 @@
       <strong>PC {{ equipo.numeroEquipo.toString().padStart(2, '0') }}</strong>
       <span>Tarifa fija: {{ tarifaEquipo(equipo) | currency: 'MXN' : 'symbol-narrow' }} por hora</span>
     </div>
+    @if (equipo.idRentaPendiente) {
+      <div class="renta-alerta-pago">
+        <div>
+          <strong>Falta pago de sesión anterior</strong>
+          <span>Importe pendiente: {{ equipo.montoPendiente | currency: 'MXN' : 'symbol-narrow' }}</span>
+        </div>
+        @if (!tieneEnTicket(equipo.idRentaPendiente)) {
+          <button
+            type="button"
+            class="boton boton-contorno"
+            (click)="recuperarCobroPendiente(equipo, equipo.idRentaPendiente, equipo.montoPendiente)"
+            [disabled]="ocupado()"
+          >
+            Enviar cobro al ticket
+          </button>
+        } @else {
+          <span class="en-ticket-aviso">Ya está en el ticket</span>
+        }
+      </div>
+    }
     @if (rentaAccion() === 'ocupar') {
       <p>Selecciona entre 15 minutos y 1 hora. La tarifa fija es de $10.00 por hora y el importe se redondea al peso más cercano.</p>
       <label class="campo">Tiempo inicial
@@ -238,7 +266,23 @@
         </button>
       </div>
     } @else {
-      <p>La PC está ocupada. Puedes ampliar el tiempo o terminar la sesión.</p>
+      <p>{{ equipo.pagada ? 'La sesión actual ya está pagada. Puedes agregar tiempo extra (se cobrará aparte) o terminar la sesión sin volver a cobrar.' : 'La PC está ocupada con pago pendiente. Puedes ampliar el tiempo o terminar la sesión.' }}</p>
+      @if (!equipo.pagada && equipo.idRenta && !tieneEnTicket(equipo.idRenta)) {
+        <div class="renta-alerta-pago">
+          <div>
+            <strong>Sesión activa sin cobrar</strong>
+            <span>Esta sesión no está en el ticket actual.</span>
+          </div>
+          <button
+            type="button"
+            class="boton boton-contorno"
+            (click)="recuperarCobroPendiente(equipo, equipo.idRenta, equipo.montoCalculado ?? costoRenta())"
+            [disabled]="ocupado()"
+          >
+            Agregar al ticket
+          </button>
+        </div>
+      }
       <label class="campo">Tiempo adicional
         <select name="tiempoAdicional" [(ngModel)]="rentaMinutos" [disabled]="ocupado()">
           @for (minutos of tiemposRenta; track minutos) {
