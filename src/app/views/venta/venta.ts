@@ -342,17 +342,18 @@ export class Venta implements OnDestroy {
         };
       }
       const idRenta = Number(actualizado.idRenta || equipo.idRenta || -(Date.now()));
+      const minutosPrevios = this.rentaTicket(equipo.idRenta)?.minutos;
       const minutosTotales = this.rentaAccion() === 'ampliar'
-        ? (this.rentaTicket(equipo.idRenta)?.minutos || 0) + this.rentaMinutos
+        ? (minutosPrevios || 0) + this.rentaMinutos
         : this.rentaMinutos;
       const costoTotal = Number(actualizado.montoCalculado ?? costo);
-      // El backend devuelve el importe total de la sesión. Cuando se amplía
-      // después de recargar la página no conocemos los minutos anteriores,
-      // por lo que reconstruimos la duración desde ese importe para que el
-      // ticket y el cobro conserven exactamente la misma base.
-      const minutosTicket = !this.auth.demo() && actualizado.montoCalculado != null
-        ? this.minutosPorCosto(costoTotal, minutosTotales)
-        : minutosTotales;
+      const minutosTicket = this.rentaAccion() === 'ocupar'
+        ? this.rentaMinutos
+        : minutosPrevios != null
+          ? minutosPrevios + this.rentaMinutos
+          : (!this.auth.demo() && actualizado.montoCalculado != null
+              ? this.minutosPorCosto(costoTotal, minutosTotales)
+              : minutosTotales);
       const servicioId = Number(actualizado.idServicio || this.rentaServicioId || 0);
       if (servicioId <= 0) throw new Error('No está configurada la tarifa interna de renta de computadoras.');
       const productoRenta = this.productoRenta(equipo, minutosTicket, costoTotal);
@@ -599,14 +600,17 @@ export class Venta implements OnDestroy {
           .map((l) => ({ idProducto: l.producto.idProducto, cantidad: l.cantidad })),
         servicios: Array.from(lineas.filter((l) => l.renta || l.servicio).reduce((acumulados, linea) => {
           const idServicio = linea.renta?.idServicio ?? linea.servicio!.idServicio;
-          // El backend acepta hasta cuatro decimales para servicios. Redondear
-          // aquí evita rechazar rentas con minutos que no son múltiplos de 60.
+          // El importe de renta está redondeado al peso; enviamos la fracción
+          // equivalente al precio cobrado para que coincida con ValidacionVenta.
           const cantidad = linea.renta
-            ? Math.round((linea.renta.minutos / 60) * 10_000) / 10_000
+            ? Math.round((linea.producto.precioVenta / this.tarifaEquipo(null)) * 10_000) / 10_000
             : linea.cantidad;
           acumulados.set(idServicio, (acumulados.get(idServicio) || 0) + cantidad);
           return acumulados;
-        }, new Map<number, number>()).entries()).map(([idServicio, cantidad]) => ({ idServicio, cantidad })),
+        }, new Map<number, number>()).entries()).map(([idServicio, cantidad]) => ({
+          idServicio,
+          cantidad: Math.round(cantidad * 10_000) / 10_000,
+        })),
         idMetodoPago: metodo.idMetodo,
         folioPago: metodo.requiereFolio ? folio : null,
         recibido: importeRecibido,
