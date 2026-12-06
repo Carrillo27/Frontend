@@ -21,6 +21,7 @@ export const usuariosDiseno: Catalogo = {
   fields: [
     {
       key: 'nombre',
+      longitudMaxima: 100,
       label: 'Nombre(s)',
       kind: 'text',
       options: [],
@@ -29,6 +30,7 @@ export const usuariosDiseno: Catalogo = {
     },
     {
       key: 'apellidos',
+      longitudMaxima: 201, validar: (valor) => { const [paterno, ...materno] = valor.split(/\s+/); return paterno.length > 100 || materno.join(' ').length > 100 ? 'Cada apellido admite como máximo 100 caracteres.' : ''; },
       label: 'Apellidos',
       kind: 'text',
       options: [],
@@ -37,6 +39,7 @@ export const usuariosDiseno: Catalogo = {
     },
     {
       key: 'usuario',
+      longitudMinima: 3, longitudMaxima: 50, patron: '[A-Za-z0-9._-]{3,50}', mensajePatron: 'Usa de 3 a 50 letras sin acentos, números, puntos, guiones o guiones bajos.',
       label: 'Username',
       kind: 'text',
       options: [],
@@ -44,6 +47,7 @@ export const usuariosDiseno: Catalogo = {
     },
     {
       key: 'clave',
+      longitudMinima: 8, longitudMaxima: 72, bytesMaximos: 72, ayuda: 'Mínimo 8 caracteres. Al editar, déjala vacía para conservar la contraseña.',
       label: 'Contraseña',
       kind: 'password',
       options: [],

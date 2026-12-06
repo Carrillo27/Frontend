@@ -8,30 +8,29 @@
     <p class="subtitulo">
       {{ recuperacion ? 'Recupera tu acceso de forma segura.' : 'Ingresa tus datos para continuar.' }}
     </p>
-    <form (ngSubmit)="ingresar()">
+    <form appFormulario novalidate (ngSubmit)="ingresar()">
       @if (recuperacion) {
-        <label for="usuario">Usuario</label>
+        <label for="usuario">Usuario <span class="campo-obligatorio">(obligatorio)</span></label>
         <input
           id="usuario"
           name="usuario"
           [(ngModel)]="username"
           placeholder="Escribe tu usuario"
           autocomplete="username"
-          maxlength="40"
           required
-        />
+        [appValidar]="reglaUsuario" #usuarioValidado="campoValidado" /><app-aviso-campo [campo]="usuarioValidado" />
         @if (!solicitado()) {
           <p class="nota">Enviaremos un código al correo configurado para tu cuenta.</p>
           <button
             type="button"
             class="boton ingresar"
-            [disabled]="ocupado() || !username.trim()"
+            [disabled]="ocupado()"
             (click)="solicitarCodigo()"
           >
             {{ ocupado() ? 'Enviando…' : 'Enviar código' }}
           </button>
         } @else {
-          <label for="codigo">Código recibido</label>
+          <label for="codigo">Código recibido <span class="campo-obligatorio">(obligatorio)</span></label>
           <input
             id="codigo"
             name="codigo"
@@ -40,9 +39,8 @@
             autocomplete="one-time-code"
             inputmode="numeric"
             required
-            maxlength="6"
-          />
-          <label for="nuevaContrasena">Nueva contraseña</label>
+          [appValidar]="reglaCodigo" #codigoValidado="campoValidado" /><app-aviso-campo [campo]="codigoValidado" />
+          <label for="nuevaContrasena">Nueva contraseña <span class="campo-obligatorio">(obligatorio)</span></label>
           <div class="password">
             <input
               id="nuevaContrasena"
@@ -52,33 +50,31 @@
               placeholder="Mínimo 8 caracteres"
               autocomplete="new-password"
               minlength="8"
-              maxlength="200"
               required
-            /><button
+            [appValidar]="reglaNueva" #nuevaContrasenaValidado="campoValidado" /><button
               type="button"
               (click)="visible = !visible"
               [attr.aria-label]="visible ? 'Ocultar contraseña' : 'Mostrar contraseña'"
             >
               {{ visible ? 'Ocultar' : 'Mostrar' }}
             </button>
-          </div>
+          </div><app-aviso-campo [campo]="nuevaContrasenaValidado" />
           <p class="exito" role="status">Código enviado. Revisa tu correo.</p>
           <button class="boton ingresar" type="submit" [disabled]="ocupado()">
             {{ ocupado() ? 'Actualizando…' : 'Restablecer contraseña' }}
           </button>
         }
       } @else {
-        <label for="usuario">Usuario</label
+        <label for="usuario">Usuario <span class="campo-obligatorio">(obligatorio)</span></label
         ><input
           id="usuario"
           name="usuario"
           [(ngModel)]="username"
           placeholder="Escribe tu usuario"
           autocomplete="username"
-          maxlength="40"
           required
-        />
-        <label for="password">Contraseña</label>
+        [appValidar]="reglaUsuario" #usuarioValidado="campoValidado" /><app-aviso-campo [campo]="usuarioValidado" />
+        <label for="password">Contraseña <span class="campo-obligatorio">(obligatorio)</span></label>
         <div class="password">
           <input
             id="password"
@@ -87,16 +83,15 @@
             [type]="visible ? 'text' : 'password'"
             placeholder="••••••••"
             autocomplete="current-password"
-            maxlength="200"
             required
-          /><button
+          [appValidar]="reglaPassword" #passwordValidado="campoValidado" /><button
             type="button"
             (click)="visible = !visible"
             [attr.aria-label]="visible ? 'Ocultar contraseña' : 'Mostrar contraseña'"
           >
             {{ visible ? 'Ocultar' : 'Mostrar' }}
           </button>
-        </div>
+        </div><app-aviso-campo [campo]="passwordValidado" />
         <a class="boton boton-contorno obtener" routerLink="/recuperacion">Obtener código</a>
       }
       @if (error()) {

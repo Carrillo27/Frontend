@@ -16,12 +16,14 @@ export const productosDiseno: Catalogo = {
   fields: [
     {
       key: 'codigo',
+      longitudMaxima: 50,
       label: 'Código',
       kind: 'text',
       options: [],
     },
     {
       key: 'producto',
+      longitudMaxima: 150,
       label: 'Producto',
       kind: 'text',
       options: [],
@@ -45,12 +47,14 @@ export const productosDiseno: Catalogo = {
     },
     {
       key: 'venta',
+      minimo: 0.01,
       label: 'P. venta',
       kind: 'number',
       options: [],
     },
     {
       key: 'stock',
+      maximo: 2147483647,
       label: 'Stock',
       kind: 'number',
       options: [],
@@ -60,6 +64,7 @@ export const productosDiseno: Catalogo = {
     },
     {
       key: 'minimo',
+      maximo: 2147483647,
       label: 'Mínimo',
       kind: 'number',
       options: [],

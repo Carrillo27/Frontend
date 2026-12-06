@@ -1,5 +1,7 @@
 import { Component, OnInit, inject, signal, viewChild } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
+import { VALIDACION_FORMULARIOS, ValidarFormulario } from '../../components/formularios/validacion-campo';
+import { IMPORTE_MAXIMO, ReglasCampo } from '../../components/formularios/reglas-campo';
 import { FormsModule } from '@angular/forms';
 import { Api, EstadoCaja, Resultado, mensajeError } from '../../services/api';
 import { Auth } from '../../services/auth';
@@ -29,7 +31,7 @@ interface CierreCajaApi {
 }
 
 @Component({
-  imports: [CurrencyPipe, FormsModule, Modal],
+  imports: [CurrencyPipe, FormsModule, ...VALIDACION_FORMULARIOS, Modal],
   templateUrl: './corte-caja.html',
   styleUrl: './corte-caja.css',
 })
@@ -51,6 +53,12 @@ export class CorteCaja implements OnInit {
     { id: 'C-0002', fecha: '27/11/2026', turno: 'Turno 2', usuario: 'María López', esperado: 980, contado: 975, diferencia: -5 },
     { id: 'C-0001', fecha: '26/11/2026', turno: 'Turno 1', usuario: 'Carlos Díaz', esperado: 1475, contado: 1480, diferencia: 5 },
   ]);
+  formulario = viewChild(ValidarFormulario);
+  readonly reglaMotivo: ReglasCampo = { obligatorio: true, longitudMaxima: 200 };
+  reglaMonto(): ReglasCampo {
+    return { obligatorio: true, tipo: 'number', minimo: ['entradas', 'retiros'].includes(this.operacion) ? 0.01 : 0,
+      maximo: IMPORTE_MAXIMO, decimales: 2 };
+  }
   operacion: Operacion = 'aperturas';
   monto: number | null = null;
   motivo = '';
@@ -126,6 +134,7 @@ export class CorteCaja implements OnInit {
     this.motivo = '';
     this.turno = this.caja()?.idTurno;
     this.errorModal.set('');
+    this.formulario()?.reiniciar();
     this.modal().abrir();
   }
 
@@ -134,11 +143,7 @@ export class CorteCaja implements OnInit {
   }
 
   async guardar() {
-    if (this.ocupado()) return;
-    if (this.monto == null || !Number.isFinite(this.monto) || this.monto <= 0) {
-      this.errorModal.set('El importe debe ser un número mayor que cero. No se permiten valores negativos ni cero.');
-      return;
-    }
+    if (this.ocupado() || !this.formulario()?.validar()) return;
     if (this.operacion === 'cierres' && !confirm('¿Confirmar el cierre definitivo de este turno?'))
       return;
     if (this.auth.demo()) {

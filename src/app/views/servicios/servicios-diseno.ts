@@ -17,6 +17,7 @@ export const serviciosDiseno: Catalogo = {
   fields: [
     {
       key: 'tipo',
+      longitudMaxima: 60,
       label: 'Tipo de servicio',
       kind: 'text',
       options: [],
@@ -26,6 +27,7 @@ export const serviciosDiseno: Catalogo = {
     },
     {
       key: 'descripcion',
+      obligatorio: false, longitudMaxima: 250,
       label: 'Descripción',
       kind: 'textarea',
       options: [],

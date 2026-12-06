@@ -1,5 +1,7 @@
-import { Component, Input, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, Input, OnDestroy, OnInit, inject, signal, viewChild } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
+import { VALIDACION_FORMULARIOS, ValidarFormulario } from '../../components/formularios/validacion-campo';
+import { ReglasCampo, validarValor } from '../../components/formularios/reglas-campo';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Api, mensajeError } from '../../services/api';
@@ -65,7 +67,7 @@ const iso = (d: Date) =>
 
 @Component({
   selector: 'app-historial-ventas-diseno',
-  imports: [FormsModule, CurrencyPipe, Modal, RouterLink],
+  imports: [FormsModule, ...VALIDACION_FORMULARIOS, CurrencyPipe, Modal, RouterLink],
   templateUrl: './historial-ventas.html',
   styleUrl: '../../styles/estilos-revision.css',
 })
@@ -79,6 +81,12 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
   private auth = inject(Auth);
   /** Con sesión real consulta la API; en modo demostración muestra ventas de muestra. */
   readonly real = !this.auth.demo();
+  formulario = viewChild(ValidarFormulario);
+  readonly reglaFecha: ReglasCampo = { obligatorio: true, tipo: 'date' };
+  reglaFin(): ReglasCampo {
+    return { ...this.reglaFecha, validar: (valor) => this.inicio && valor < this.inicio
+      ? 'La fecha final debe ser igual o posterior a la inicial.' : '' };
+  }
   inicio = this.real ? iso(new Date(new Date().getFullYear(), new Date().getMonth(), 1)) : '2026-10-01';
   fin = this.real ? iso(new Date()) : '2026-10-31';
   error = signal('');
@@ -166,6 +174,7 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
 
   async buscar() {
     if (this.cargando()) return;
+    if (validarValor(this.inicio, this.reglaFecha) || validarValor(this.fin, this.reglaFin())) return;
     this.error.set(
       this.inicio && this.fin && this.inicio > this.fin
         ? 'La fecha inicial debe ser anterior a la final.'
@@ -244,6 +253,7 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
   }
 
   generarReporte() {
+    if (this.formulario() && !this.formulario()!.validar()) return;
     const ventana = window.open('', '_blank');
     if (!ventana) {
       this.error.set('Permite las ventanas emergentes para generar el reporte.');

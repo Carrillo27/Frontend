@@ -1,16 +1,20 @@
-import { Component, OnInit, inject, input, signal } from '@angular/core';
+import { Component, OnInit, inject, input, signal, viewChild } from '@angular/core';
+import { VALIDACION_FORMULARIOS, ValidarFormulario } from '../formularios/validacion-campo';
+import { IMPORTE_MAXIMO, ReglasCampo, validarValor } from '../formularios/reglas-campo';
 import { FormsModule } from '@angular/forms';
 import { Api, mensajeError } from '../../services/api';
 import { Auth } from '../../services/auth';
 import { Modal } from '../modal/modal';
 import { Campo, Catalogo, Conexion, Registro } from './catalogo';
+let siguienteFormulario = 0;
 @Component({
   selector: 'app-catalogo-diseno',
-  imports: [FormsModule, Modal],
+  imports: [FormsModule, Modal, ...VALIDACION_FORMULARIOS],
   templateUrl: './catalogo-diseno.html',
   styleUrl: '../../styles/estilos-revision.css',
 })
 export class CatalogoDiseno implements OnInit {
+  readonly idFormulario = `catalogo-${++siguienteFormulario}`;
   config = input.required<Catalogo>();
   private api = inject(Api);
   private auth = inject(Auth);
@@ -32,6 +36,25 @@ export class CatalogoDiseno implements OnInit {
   tamanioPagina = signal(10);
   draft: Record<string, string> = {};
   editing: Registro | null = null;
+  formulario = viewChild(ValidarFormulario);
+
+  obligatorio(campo: Campo) {
+    if (this.bloqueado(campo) || campo.kind === 'checkbox') return false;
+    if (campo.kind === 'password' && this.editing) return false;
+    return campo.obligatorio ?? campo.kind !== 'textarea';
+  }
+  reglas(campo: Campo): ReglasCampo {
+    return {
+      ...campo,
+      obligatorio: this.obligatorio(campo),
+      tipo: campo.kind,
+      opciones: ['select', 'radio'].includes(campo.kind) ? campo.options : undefined,
+      minimo: campo.kind === 'number' ? campo.minimo ?? 0 : undefined,
+      maximo: campo.kind === 'number' ? campo.maximo ?? IMPORTE_MAXIMO : undefined,
+      decimales: campo.kind === 'number' ? campo.paso === '1' ? 0 : 2 : undefined,
+      mensajePatron: campo.mensajePatron ?? campo.ayuda,
+    };
+  }
 
   async ngOnInit() {
     const cfg = this.config();
@@ -124,6 +147,7 @@ export class CatalogoDiseno implements OnInit {
       : Object.fromEntries(this.campos().map((f) => [f.key, f.options[0] || '']));
     this.message.set('');
     this.errorFormulario.set('');
+    this.formulario()?.reiniciar();
     modal.abrir();
     void this.refrescarOpciones();
   }
@@ -154,7 +178,13 @@ export class CatalogoDiseno implements OnInit {
   }
 
   async save(modal: Modal) {
-    if (this.guardando()) return;
+    if (this.guardando() || !this.formulario()?.validar()) return;
+    // También cubre opciones dinámicas vacías, que no generan controles radio.
+    for (const campo of this.camposFormulario()) {
+      if (this.bloqueado(campo) || campo.kind === 'checkbox') continue;
+      const error = validarValor(this.draft[campo.key], this.reglas(campo));
+      if (error) { this.errorFormulario.set(`${campo.label}: ${error}`); return; }
+    }
     if (!this.conexion) {
       const copy = { ...this.draft };
       delete copy['clave'];
@@ -165,13 +195,6 @@ export class CatalogoDiseno implements OnInit {
       this.message.set('Cambio aplicado.');
       modal.cerrar();
       return;
-    }
-    for (const f of this.camposFormulario()) {
-      const valor = (this.draft[f.key] ?? '').trim();
-      if (f.patron && valor && !new RegExp(`^(?:${f.patron})$`).test(valor)) {
-        this.errorFormulario.set(`${f.label}: ${f.ayuda ?? 'el formato no es válido.'}`);
-        return;
-      }
     }
     this.guardando.set(true);
     this.errorFormulario.set('');

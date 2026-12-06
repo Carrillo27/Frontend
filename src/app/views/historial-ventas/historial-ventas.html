@@ -17,7 +17,7 @@
   </div>
 }
 @if (!soloHoy) {
-  <form class="catalog-panel filters" (ngSubmit)="buscar()">
+  <form class="catalog-panel filters" appFormulario #filtros="formularioValidado" novalidate (ngSubmit)="filtros.validar() && buscar()">
     <div class="filtros-rapidos" role="group" aria-label="Periodos rápidos">
       <span class="etiqueta-filtro">Periodo:</span>
       <button type="button" class="boton-rapido" [class.seleccionado]="periodo === 'hoy'" (click)="aplicarPeriodo('hoy')">Hoy</button>
@@ -26,10 +26,10 @@
       <button type="button" class="boton-rapido" [class.seleccionado]="periodo === 'anio'" (click)="aplicarPeriodo('anio')">Este año</button>
       <button type="button" class="boton-rapido" [class.seleccionado]="periodo === 'personalizado'" (click)="aplicarPeriodo('personalizado')">Personalizado</button>
     </div>
-    <label class="field">Inicio<input type="date" name="inicio" [(ngModel)]="inicio" (change)="periodo = 'personalizado'" /></label
-    ><label class="field">Fin<input type="date" name="fin" [(ngModel)]="fin" (change)="periodo = 'personalizado'" /></label
+    <label class="field">Inicio <span class="campo-obligatorio">(obligatorio)</span><input type="date" name="inicio" [(ngModel)]="inicio" required [appValidar]="reglaFecha" #desde="campoValidado" (change)="periodo = 'personalizado'" /><app-aviso-campo [campo]="desde" /></label
+    ><label class="field">Fin <span class="campo-obligatorio">(obligatorio)</span><input type="date" name="fin" [(ngModel)]="fin" required [appValidar]="reglaFin()" #hasta="campoValidado" (change)="periodo = 'personalizado'" /><app-aviso-campo [campo]="hasta" /></label
     ><button class="boton" [disabled]="cargando()">Buscar</button
-    ><button type="button" class="boton boton-contorno" (click)="buscar()" [disabled]="cargando()">Actualizar</button
+    ><button type="button" class="boton boton-contorno" (click)="filtros.validar() && buscar()" [disabled]="cargando()">Actualizar</button
     ><button type="button" class="boton boton-contorno boton-reporte" (click)="generarReporte()">Generar reporte</button>
   </form>
 }

@@ -1,5 +1,7 @@
-import { Component, OnDestroy, inject, signal, viewChild } from '@angular/core';
+import { Component, OnDestroy, inject, signal, viewChild, viewChildren } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
+import { VALIDACION_FORMULARIOS, ValidarCampo, ValidarFormulario } from '../../components/formularios/validacion-campo';
+import { IMPORTE_MAXIMO, ReglasCampo, validarValor } from '../../components/formularios/reglas-campo';
 import { FormsModule } from '@angular/forms';
 import { Api, Producto, Resultado, mensajeError } from '../../services/api';
 import { Auth } from '../../services/auth';
@@ -45,7 +47,7 @@ const esRentaComputo = (tipo: string) => tipo
   .replace(/[\u0300-\u036f]/g, '')
   .toLocaleLowerCase() === 'renta de computo';
 @Component({
-  imports: [CurrencyPipe, FormsModule, Modal],
+  imports: [CurrencyPipe, FormsModule, ...VALIDACION_FORMULARIOS, Modal],
   templateUrl: './venta.html',
   styleUrl: './venta.css',
 })
@@ -56,6 +58,13 @@ export class Venta implements OnDestroy {
   modal = viewChild.required<Modal>('cobro');
   rentaModal = viewChild.required<Modal>('renta');
   busqueda = '';
+  camposCantidad = viewChildren<ValidarCampo>('unidades');
+  reglaCantidad(stock: number): ReglasCampo {
+    return { obligatorio: true, tipo: 'number', minimo: 1, maximo: stock, decimales: 0 };
+  }
+  cantidadesValidas() {
+    return this.camposCantidad().every((campo) => campo.validar());
+  }
   recibido: number | null = null;
   recibidoTexto = '';
   resultados = signal<Producto[]>([]);
@@ -69,6 +78,15 @@ export class Venta implements OnDestroy {
   rentaServicios = signal<ServicioRenta[]>([]);
   metodosPago = signal<MetodoPago[]>([]);
   metodoPagoId: number | null = null;
+  formularioCobro = viewChild<ValidarFormulario>('formularioCobro');
+  readonly reglaFolio: ReglasCampo = { obligatorio: true, longitudMaxima: 100 };
+  reglaRecibido(): ReglasCampo {
+    return { obligatorio: true, tipo: 'number', minimo: 0.01, maximo: IMPORTE_MAXIMO, decimales: 2,
+      patron: '(?:0|[1-9]\\d*)(?:[.,]\\d{1,2})?',
+      mensajePatron: 'Escribe un importe positivo, sin ceros a la izquierda y con hasta 2 decimales.',
+      validar: (valor) => Number(valor.replace(',', '.')) < this.ticket.total()
+        ? 'El efectivo recibido no cubre el total de la venta.' : '' };
+  }
   folioPago = '';
   equipoSeleccionado = signal<number | null>(null);
   rentaEquipo = signal<Equipo | null>(null);
@@ -588,26 +606,31 @@ export class Venta implements OnDestroy {
       this.error.set(mensajeError(e));
     }
   }
-  cantidad(id: number, event: Event) {
-    const input = event.target as HTMLInputElement;
+  cantidad(id: number, valor: number | null) {
+    const linea = this.ticket.lineas().find((l) => l.producto.idProducto === id);
+    if (!linea) return;
+    const error = validarValor(valor, this.reglaCantidad(linea.producto.stockActual));
+    if (error) return;
     try {
-      this.ticket.cantidad(id, input.valueAsNumber);
+      this.ticket.cantidad(id, Number(valor));
       this.error.set('');
     } catch (e) {
       this.error.set(mensajeError(e));
-      input.value = String(
-        this.ticket.lineas().find((l) => l.producto.idProducto === id)?.cantidad || 1,
-      );
     }
   }
   cancelar() {
     if (confirm('¿Vaciar el ticket sin cobrar?')) this.ticket.limpiar();
   }
   abrirCobro() {
+    if (!this.cantidadesValidas()) {
+      this.error.set('Corrige las cantidades marcadas en rojo antes de cobrar.');
+      return;
+    }
     this.recibido = this.esEfectivo() ? null : this.ticket.total();
     this.recibidoTexto = this.esEfectivo() ? '' : String(this.ticket.total());
     this.folioPago = '';
     this.errorCobro.set('');
+    this.formularioCobro()?.reiniciar();
     this.modal().abrir();
   }
   cambio() {
@@ -616,34 +639,14 @@ export class Venta implements OnDestroy {
   }
   validarRecibido(mostrar = true) {
     if (!this.esEfectivo()) return true;
-    const texto = this.recibidoTexto.trim();
-    if (!texto) {
-      if (mostrar) this.errorCobro.set('Escribe el efectivo recibido.');
-      this.recibido = null;
-      return false;
-    }
-    // Evita negativos, letras y ceros a la izquierda como 023. Se admiten
-    // decimales con punto o coma, hasta dos posiciones.
-    if (!/^(?:0|[1-9]\d*)(?:[.,]\d{1,2})?$/.test(texto)) {
-      if (mostrar) this.errorCobro.set('El importe solo acepta números positivos; no se permiten letras, negativos ni ceros a la izquierda.');
-      this.recibido = null;
-      return false;
-    }
-    const valor = Number(texto.replace(',', '.'));
-    if (!Number.isFinite(valor) || valor <= 0) {
-      if (mostrar) this.errorCobro.set('El importe debe ser mayor que cero.');
-      this.recibido = null;
-      return false;
-    }
-    this.recibido = Math.round(valor * 100) / 100;
-    if (this.recibido < this.ticket.total()) {
-      if (mostrar) this.errorCobro.set('El efectivo recibido no cubre el total de la venta.');
-      return false;
-    }
-    this.errorCobro.set('');
-    return true;
+    const error = validarValor(this.recibidoTexto, this.reglaRecibido());
+    this.recibido = error ? null : Number(this.recibidoTexto.trim().replace(',', '.'));
+    // Los errores de captura aparecen junto al campo; aquí se conservan los del servidor.
+    if (mostrar && error) this.formularioCobro()?.validar();
+    return !error;
   }
   async cobrar() {
+    if (!this.cantidadesValidas() || !this.formularioCobro()?.validar()) return;
     if (this.ocupado() || this.auth.demo() || !this.ticket.lineas().length) return;
     const metodo = this.metodoSeleccionado();
     if (!metodo) {

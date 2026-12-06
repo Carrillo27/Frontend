@@ -118,7 +118,7 @@
   </div>
 </section>
 <app-modal #operacionModal [titulo]="titulos[operacion]" [bloqueado]="ocupado()"
-  ><form (ngSubmit)="guardar()">
+  ><form appFormulario novalidate (ngSubmit)="guardar()">
     @switch (operacion) {
       @case ('aperturas') {
         <p class="muted">Registra el efectivo inicial para abrir un nuevo turno en esta sucursal.</p>
@@ -145,26 +145,25 @@
             ? 'Efectivo contado'
             : 'Importe del movimiento'
       }}
-      (MXN)<input
+      (MXN) <span class="campo-obligatorio">(obligatorio)</span><input
         type="number"
         name="monto"
-        [(ngModel)]="monto"
+        [(ngModel)]="monto" [appValidar]="reglaMonto()" #importe="campoValidado"
         [min]="operacion === 'entradas' || operacion === 'retiros' ? 0.01 : 0"
         max="9999999999.99"
         step="0.01"
         required
         [disabled]="ocupado()"
-    /></label>
+    /><app-aviso-campo [campo]="importe" /></label>
     @if (operacion === 'entradas' || operacion === 'retiros') {
       <label class="campo"
-        >Motivo del movimiento<textarea
+        >Motivo del movimiento <span class="campo-obligatorio">(obligatorio)</span><textarea
           name="motivo"
-          [(ngModel)]="motivo"
+          [(ngModel)]="motivo" [appValidar]="reglaMotivo" #razon="campoValidado"
           rows="3"
-          maxlength="200"
           required
           [disabled]="ocupado()"
-        ></textarea>
+        ></textarea><app-aviso-campo [campo]="razon" />
       </label>
     }
     @if (operacion === 'cierres') {

@@ -16,12 +16,14 @@ export const categoriasDiseno: Catalogo = {
   fields: [
     {
       key: 'nombre',
+      longitudMaxima: 100,
       label: 'Nombre de categoría',
       kind: 'text',
       options: [],
     },
     {
       key: 'descripcion',
+      obligatorio: false, longitudMaxima: 255,
       label: 'Descripción / Detalle',
       kind: 'textarea',
       options: [],

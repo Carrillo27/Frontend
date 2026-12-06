@@ -11,6 +11,7 @@ export const equiposComputoDiseno: Catalogo = {
   fields: [
     {
       key: 'codigo',
+      patron: '(?:[Pp][Cc] *)?[0-9]+', mensajePatron: 'Escribe el número del equipo, por ejemplo 1 o PC 01.', validar: (valor) => { const n = Number(valor.replace(/\D/g, '')); return n < 1 || n > 2147483647 ? 'El número de equipo debe estar entre 1 y 2147483647.' : ''; },
       label: 'Código / ID',
       kind: 'text',
       options: [],
@@ -23,12 +24,14 @@ export const equiposComputoDiseno: Catalogo = {
     },
     {
       key: 'modelo',
+      obligatorio: false, longitudMaxima: 80,
       label: 'Modelo / Tipo',
       kind: 'text',
       options: [],
     },
     {
       key: 'fecha',
+      obligatorio: false,
       label: 'Fecha de adquisición',
       kind: 'date',
       options: [],

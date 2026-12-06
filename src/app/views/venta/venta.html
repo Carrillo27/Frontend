@@ -129,7 +129,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (l of ticket.lineas(); track l.producto.idProducto) {
+          @for (l of ticket.lineas(); track ticket.activo() + ':' + l.producto.idProducto) {
             <tr>
               <td>
                 <input
@@ -138,11 +138,14 @@
                   min="1"
                   [max]="l.producto.stockActual"
                   step="1"
-                  [value]="l.cantidad"
-                  (change)="cantidad(l.producto.idProducto, $event)"
+                  [ngModel]="l.cantidad"
+                  (ngModelChange)="cantidad(l.producto.idProducto, $event)"
+                  [appValidar]="reglaCantidad(l.producto.stockActual)"
+                  #unidades="campoValidado"
                   [disabled]="ocupado() || !!l.renta"
                   [attr.aria-label]="'Cantidad de ' + l.producto.nombre"
                 />
+                <app-aviso-campo [campo]="unidades" />
               </td>
               <td>
                 <strong>{{ l.producto.nombre }}</strong>
@@ -301,38 +304,36 @@
   }
 </app-modal>
 <app-modal #cobro titulo="Cobrar venta" [bloqueado]="ocupado()"
-  ><form (ngSubmit)="cobrar()">
+  ><form appFormulario #formularioCobro="formularioValidado" novalidate (ngSubmit)="cobrar()">
     <p>
       Total a pagar: <strong>{{ ticket.total() | currency: 'MXN' : 'symbol-narrow' }}</strong>
     </p>
     <p class="metodo-confirmado">Método: <strong>{{ metodoSeleccionado()?.nombre || 'No seleccionado' }}</strong></p>
     @if (esEfectivo()) {
       <label class="campo"
-        >Efectivo recibido (MXN)<input
+        >Efectivo recibido (MXN) <span class="campo-obligatorio">(obligatorio)</span><input
           type="text"
           inputmode="decimal"
           name="recibido"
-          [(ngModel)]="recibidoTexto"
+          [(ngModel)]="recibidoTexto" [appValidar]="reglaRecibido()" #efectivo="campoValidado"
           (ngModelChange)="validarRecibido(false)"
-          (blur)="validarRecibido()"
           required
           [disabled]="ocupado()"
-      /></label>
+      /><app-aviso-campo [campo]="efectivo" /></label>
       <p>
         Cambio: <strong>{{ cambio() | currency: 'MXN' : 'symbol-narrow' }}</strong>
       </p>
     } @else {
       <p>El cobro se registrará por el total exacto mediante {{ metodoSeleccionado()?.nombre }}.</p>
       @if (metodoSeleccionado()?.requiereFolio) {
-        <label class="campo">Folio o referencia<input
+        <label class="campo">Folio o referencia <span class="campo-obligatorio">(obligatorio)</span><input
           type="text"
           name="folioPago"
-          [(ngModel)]="folioPago"
-          maxlength="100"
+          [(ngModel)]="folioPago" [appValidar]="reglaFolio" #folio="campoValidado"
           required
           [disabled]="ocupado()"
           placeholder="Ej. autorización o referencia"
-        /></label>
+        /><app-aviso-campo [campo]="folio" /></label>
       }
     }
     @if (errorCobro()) {
@@ -349,7 +350,7 @@
       ><button
         class="boton"
         type="submit"
-        [disabled]="ocupado() || !metodoSeleccionado() || (esEfectivo() && (recibido === null || cambio() < 0 || !!errorCobro())) || (!!metodoSeleccionado()?.requiereFolio && !folioPago.trim())"
+        [disabled]="ocupado() || !metodoSeleccionado()"
       >
         {{ ocupado() ? 'Registrando…' : 'Confirmar cobro' }}
       </button>

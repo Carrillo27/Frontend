@@ -732,3 +732,28 @@ fieldset {
   color: #1e684f;
   font-weight: 600;
 }
+
+
+/* Validación de formularios: el texto explica el error además de marcarlo en rojo. */
+.campo-obligatorio,
+.campo-error {
+  color: #b42318;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+.campo-obligatorio { display: inline; }
+app-aviso-campo { display: block; }
+.campo-error { display: block; line-height: 1.4; margin-top: 4px; }
+.campo-error:empty { display: none; }
+input.campo-invalido,
+select.campo-invalido,
+textarea.campo-invalido {
+  border-color: #b42318 !important;
+  outline-color: #b42318;
+}
+input.campo-invalido:focus,
+select.campo-invalido:focus,
+textarea.campo-invalido:focus { box-shadow: 0 0 0 2px #b4231826; }
+.choices > app-aviso-campo { flex-basis: 100%; order: 1; }
+.choices-validacion { flex-wrap: wrap; }
+.choices > app-aviso-campo:has(.campo-error:empty) { display: none; }

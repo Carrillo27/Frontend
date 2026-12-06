@@ -11,6 +11,7 @@ export const proveedoresDiseno: Catalogo = {
   fields: [
     {
       key: 'empresa',
+      longitudMaxima: 120,
       label: 'Nombre de la empresa',
       kind: 'text',
       options: [],
@@ -19,6 +20,7 @@ export const proveedoresDiseno: Catalogo = {
     },
     {
       key: 'contacto',
+      obligatorio: false, longitudMaxima: 100,
       label: 'Persona de contacto',
       kind: 'text',
       options: [],
@@ -28,21 +30,23 @@ export const proveedoresDiseno: Catalogo = {
     },
     {
       key: 'telefono',
+      obligatorio: false, longitudMaxima: 30,
       label: 'Teléfono de contacto',
       kind: 'tel',
       options: [],
       ayuda: 'A 10 dígitos, solo números (se aceptan espacios y guiones).',
       placeholder: 'Ej. 951 123 4567',
-      patron: '[0-9 \\-]{10,20}',
     },
     {
       key: 'domicilio',
+      obligatorio: false, longitudMaxima: 255,
       label: 'Domicilio',
       kind: 'text',
       options: [],
     },
     {
       key: 'correo',
+      obligatorio: false, longitudMaxima: 120,
       label: 'Correo',
       kind: 'email',
       options: [],

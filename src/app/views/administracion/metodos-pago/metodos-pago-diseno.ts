@@ -11,6 +11,7 @@ export const metodosPagoDiseno: Catalogo = {
   fields: [
     {
       key: 'nombre',
+      longitudMaxima: 60,
       label: 'Nombre',
       kind: 'text',
       options: [],

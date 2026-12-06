@@ -1,6 +1,8 @@
 import { Api } from '../../services/api';
 
-export interface Campo {
+import { ReglasCampo } from '../formularios/reglas-campo';
+
+export interface Campo extends ReglasCampo {
   key: string;
   label: string;
   kind: string;
