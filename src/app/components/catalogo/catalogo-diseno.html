@@ -60,21 +60,22 @@
               </td>
             }
             <td>
-              <button class="icon-button" (click)="open(editor, row)" aria-label="Editar registro" title="Editar">
-                <span aria-hidden="true">✎</span> Editar
+              <div class="acciones-registro">
+              <button type="button" class="boton-accion boton-editar" (click)="open(editor, row)" aria-label="Editar registro" title="Editar">
+                Editar
               </button>
               @if (config().eliminar) {
                 <button
                   type="button"
-                  class="boton-eliminar"
+                  class="boton-accion boton-eliminar"
                   (click)="solicitarEliminar(confirmacionEliminar, row)"
                   [attr.aria-label]="'Eliminar ' + (row.fila['empresa'] ?? row.fila['nombre'] ?? row.fila['username'] ?? 'registro')"
                   title="Eliminar"
                 >
-                  <span aria-hidden="true">🗑</span>
-                  <span>Eliminar</span>
+                  Eliminar
                 </button>
               }
+              </div>
             </td>
           </tr>
         } @empty {
@@ -129,7 +130,7 @@
       <button type="button" class="boton boton-contorno" (click)="confirmacionEliminar.cerrar()" [disabled]="eliminando()">
         Cancelar
       </button>
-      <button type="button" class="boton boton-eliminar" (click)="eliminarConfirmado(confirmacionEliminar)" [disabled]="eliminando()">
+      <button type="button" class="boton boton-accion boton-eliminar" (click)="eliminarConfirmado(confirmacionEliminar)" [disabled]="eliminando()">
         {{ eliminando() ? 'Eliminando…' : 'Eliminar' }}
       </button>
     </div>

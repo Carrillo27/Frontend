@@ -415,14 +415,6 @@ kbd {
   margin-top: 5px;
   font-size: 10px;
 }
-.quitar-linea {
-  border: 0;
-  background: transparent;
-  color: #a54e41;
-  font-size: 20px;
-  padding: 4px;
-  cursor: pointer;
-}
 .vacio {
   display: flex;
   flex-direction: column;
@@ -755,3 +747,62 @@ textarea.campo-invalido:focus { box-shadow: 0 0 0 2px #b4231826; }
 .choices > app-aviso-campo { flex-basis: 100%; order: 1; }
 .choices-validacion { flex-wrap: wrap; }
 .choices > app-aviso-campo:has(.campo-error:empty) { display: none; }
+
+
+/* Acciones compartidas de edición y eliminación. */
+.acciones-registro {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.boton-accion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 8px 15px;
+  border: 1px solid rgb(0 0 0 / 8%);
+  border-radius: 10px;
+  background: var(--fondo-accion);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 10%);
+  transition: background-color 150ms ease, box-shadow 150ms ease;
+}
+.boton-accion::before {
+  content: '';
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  background-color: currentColor;
+  mask: var(--icono-accion) center / contain no-repeat;
+}
+.boton-editar {
+  --fondo-accion: #225e9e;
+  --fondo-accion-hover: #194c83;
+  --icono-accion: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zm17.71-10.04a1 1 0 0 0 0-1.42l-2.5-2.5a1 1 0 0 0-1.42 0l-1.96 1.96 3.75 3.75 2.13-1.79z'/%3E%3C/svg%3E");
+}
+.boton-eliminar {
+  --fondo-accion: #d43d4b;
+  --fondo-accion-hover: #b82c39;
+  --icono-accion: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 10v8M14 10v8'/%3E%3C/svg%3E");
+}
+.boton-accion:hover:not(:disabled) {
+  background: var(--fondo-accion-hover);
+  box-shadow: 0 2px 5px rgb(0 0 0 / 15%);
+}
+.boton-accion:focus-visible {
+  outline: 3px solid var(--fondo-accion);
+  outline-offset: 3px;
+}
+.boton-accion:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
