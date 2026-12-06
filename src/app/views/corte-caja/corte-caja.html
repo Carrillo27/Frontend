@@ -145,7 +145,7 @@
             ? 'Efectivo contado'
             : 'Importe del movimiento'
       }}
-      (MXN) <span class="campo-obligatorio">(obligatorio)</span><input
+      (MXN)<input
         type="number"
         name="monto"
         [(ngModel)]="monto" [appValidar]="reglaMonto()" #importe="campoValidado"
@@ -157,7 +157,7 @@
     /><app-aviso-campo [campo]="importe" /></label>
     @if (operacion === 'entradas' || operacion === 'retiros') {
       <label class="campo"
-        >Motivo del movimiento <span class="campo-obligatorio">(obligatorio)</span><textarea
+        >Motivo del movimiento<textarea
           name="motivo"
           [(ngModel)]="motivo" [appValidar]="reglaMotivo" #razon="campoValidado"
           rows="3"

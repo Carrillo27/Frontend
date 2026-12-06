@@ -311,7 +311,7 @@
     <p class="metodo-confirmado">Método: <strong>{{ metodoSeleccionado()?.nombre || 'No seleccionado' }}</strong></p>
     @if (esEfectivo()) {
       <label class="campo"
-        >Efectivo recibido (MXN) <span class="campo-obligatorio">(obligatorio)</span><input
+        >Efectivo recibido (MXN)<input
           type="text"
           inputmode="decimal"
           name="recibido"
@@ -326,7 +326,7 @@
     } @else {
       <p>El cobro se registrará por el total exacto mediante {{ metodoSeleccionado()?.nombre }}.</p>
       @if (metodoSeleccionado()?.requiereFolio) {
-        <label class="campo">Folio o referencia <span class="campo-obligatorio">(obligatorio)</span><input
+        <label class="campo">Folio o referencia<input
           type="text"
           name="folioPago"
           [(ngModel)]="folioPago" [appValidar]="reglaFolio" #folio="campoValidado"

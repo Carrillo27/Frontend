@@ -735,13 +735,11 @@ fieldset {
 
 
 /* Validación de formularios: el texto explica el error además de marcarlo en rojo. */
-.campo-obligatorio,
 .campo-error {
   color: #b42318;
   font-size: 0.82rem;
   font-weight: 500;
 }
-.campo-obligatorio { display: inline; }
 app-aviso-campo { display: block; }
 .campo-error { display: block; line-height: 1.4; margin-top: 4px; }
 .campo-error:empty { display: none; }

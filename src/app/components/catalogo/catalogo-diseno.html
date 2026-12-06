@@ -145,7 +145,7 @@
       @for (f of camposFormulario(); track f.key) {
         @if (f.kind === 'radio') {
           <fieldset class="field">
-            <legend>{{ f.label }} @if (obligatorio(f)) { <span class="campo-obligatorio">(obligatorio)</span> }</legend>
+            <legend>{{ f.label }}</legend>
             <div class="choices choices-validacion">
               @for (op of f.options; track op; let primero = $first) {
                 <label><input type="radio" [name]="f.key" [attr.name]="f.key" [value]="op"
@@ -154,7 +154,9 @@
                   [idError]="idFormulario + '-' + f.key" #opcion="campoValidado" />{{ op }}</label>
                 @if (primero) { <app-aviso-campo [campo]="opcion" /> }
               } @empty {
-                <span class="campo-error">No hay opciones disponibles. Registra una antes de continuar.</span>
+                @if (formulario()?.intentado()) {
+                  <span class="campo-error">No hay opciones disponibles. Registra una antes de continuar.</span>
+                }
               }
             </div>
           </fieldset>
@@ -163,7 +165,6 @@
             [ngModel]="draft[f.key] === 'Sí'" (ngModelChange)="draft[f.key] = $event ? 'Sí' : 'No'" />{{ f.label }}</label>
         } @else {
           <label class="field">{{ f.label }}
-            @if (obligatorio(f)) { <span class="campo-obligatorio">(obligatorio)</span> }
             @if (f.ayuda) { <small class="muted ayuda-campo">{{ f.ayuda }}</small> }
             @if (f.kind === 'select') {
               <select [name]="f.key" [attr.name]="f.key" [(ngModel)]="draft[f.key]" [disabled]="bloqueado(f)"
