@@ -58,8 +58,6 @@ export const productosDiseno: Catalogo = {
       label: 'Stock',
       kind: 'number',
       options: [],
-      // Las existencias solo cambian por ventas: se capturan al dar de alta y quedan bloqueadas.
-      soloAlta: true,
       paso: '1',
     },
     {
