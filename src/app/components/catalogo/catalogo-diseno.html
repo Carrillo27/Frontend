@@ -163,6 +163,7 @@
           </fieldset>
         } @else if (f.kind === 'checkbox') {
           <label class="check-field"><input type="checkbox" [name]="f.key" [attr.name]="f.key"
+            [disabled]="bloqueado(f)"
             [ngModel]="draft[f.key] === 'Sí'" (ngModelChange)="draft[f.key] = $event ? 'Sí' : 'No'" />{{ f.label }}</label>
         } @else {
           <label class="field">{{ f.label }}

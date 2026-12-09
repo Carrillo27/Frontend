@@ -9,6 +9,8 @@ export interface Campo extends ReglasCampo {
   options: string[];
   /** El campo se captura al crear y queda bloqueado al editar. */
   soloAlta?: boolean;
+  /** Si devuelve true para el borrador actual, el campo queda bloqueado al editar. */
+  bloqueadoCuando?: (fila: Record<string, string>) => boolean;
   /** Incremento de los campos numéricos; '1' para enteros. Por omisión 0.01. */
   paso?: string;
   /** Texto de ejemplo dentro del campo vacío. */

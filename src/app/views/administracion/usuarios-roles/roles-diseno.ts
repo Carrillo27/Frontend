@@ -19,34 +19,66 @@ export const rolesDiseno: Catalogo = {
       label: 'Nombre del rol',
       kind: 'select',
       options: [...ROLES_PERMITIDOS],
+      soloAlta: true,
     },
     {
-      key: 'ventas',
-      label: 'Registrar ventas y cobrar',
-      kind: 'checkbox',
-      options: [],
-    },
-    {
-      key: 'inventario',
-      label: 'Ver inventario / catálogo de productos',
+      key: 'caja',
+      label: 'Caja y equipos de cómputo',
       kind: 'checkbox',
       options: [],
     },
     {
       key: 'servicios',
-      label: 'Configurar servicios e impresiones',
+      label: 'Servicios',
+      kind: 'checkbox',
+      options: [],
+    },
+    {
+      key: 'corteCaja',
+      label: 'Corte de caja',
       kind: 'checkbox',
       options: [],
     },
     {
       key: 'reportes',
-      label: 'Ver reportes financieros y corte de caja',
+      label: 'Reportes',
       kind: 'checkbox',
       options: [],
     },
     {
-      key: 'usuarios',
-      label: 'Administrar usuarios',
+      key: 'productos',
+      label: 'Productos',
+      kind: 'checkbox',
+      options: [],
+    },
+    {
+      key: 'administracion',
+      label: 'Administración',
+      kind: 'checkbox',
+      options: [],
+      bloqueadoCuando: (fila) => (fila['nombre'] ?? '').trim().toLocaleLowerCase() === 'administrador',
+    },
+    {
+      key: 'proveedores',
+      label: 'Proveedores',
+      kind: 'checkbox',
+      options: [],
+    },
+    {
+      key: 'generarReportes',
+      label: 'Generar reportes',
+      kind: 'checkbox',
+      options: [],
+    },
+    {
+      key: 'generarTickets',
+      label: 'Generar tickets',
+      kind: 'checkbox',
+      options: [],
+    },
+    {
+      key: 'eliminarProductos',
+      label: 'Eliminar productos',
       kind: 'checkbox',
       options: [],
     },
@@ -54,19 +86,29 @@ export const rolesDiseno: Catalogo = {
   rows: [
     {
       nombre: 'Administrador',
-      ventas: 'Sí',
-      inventario: 'Sí',
+      caja: 'Sí',
       servicios: 'Sí',
+      corteCaja: 'Sí',
       reportes: 'Sí',
-      usuarios: 'Sí',
+      productos: 'Sí',
+      administracion: 'Sí',
+      proveedores: 'Sí',
+      generarReportes: 'Sí',
+      generarTickets: 'Sí',
+      eliminarProductos: 'Sí',
     },
     {
       nombre: 'Trabajador',
-      ventas: 'Sí',
-      inventario: 'Sí',
+      caja: 'Sí',
       servicios: 'No',
+      corteCaja: 'No',
       reportes: 'No',
-      usuarios: 'No',
+      productos: 'Sí',
+      administracion: 'No',
+      proveedores: 'No',
+      generarReportes: 'No',
+      generarTickets: 'Sí',
+      eliminarProductos: 'No',
     },
   ],
   conexion: (api): Conexion => {
@@ -78,13 +120,18 @@ export const rolesDiseno: Catalogo = {
       idPermiso: number;
       clave: string;
     }
-    // Casilla de la pantalla -> clave del permiso en la base (database/004-permisos.sql).
+    // Casilla de la pantalla -> clave del permiso en la base (mismos nombres que el menú lateral).
     const claves: Record<string, string> = {
-      ventas: 'ventas.cobrar',
-      inventario: 'inventario.ver',
+      caja: 'ventas.cobrar',
       servicios: 'servicios.configurar',
+      corteCaja: 'corte_caja.ver',
       reportes: 'reportes.ver',
-      usuarios: 'usuarios.administrar',
+      productos: 'inventario.ver',
+      administracion: 'usuarios.administrar',
+      proveedores: 'proveedores.ver',
+      generarReportes: 'reportes.generar',
+      generarTickets: 'tickets.generar',
+      eliminarProductos: 'productos.eliminar',
     };
     const idsConocidos = async () => {
       const permisos = await api.get<PermisoApi[]>('permisos');
@@ -108,6 +155,9 @@ export const rolesDiseno: Catalogo = {
             for (const [campo, clave] of Object.entries(claves)) {
               fila[campo] = claveDe.has(clave) ? 'Sí' : 'No';
             }
+            if (rol.nombre.trim().toLocaleLowerCase() === 'administrador') {
+              fila['administracion'] = 'Sí';
+            }
             // Permisos que esta pantalla no maneja: se conservan al guardar.
             const otros = asignados
               .filter((p) => !Object.values(claves).includes(p.clave))
@@ -124,8 +174,9 @@ export const rolesDiseno: Catalogo = {
         } else {
           await api.put(`roles/${idRol}`, { nombre: fila['nombre'] });
         }
+        const esAdmin = (fila['nombre'] ?? '').trim().toLocaleLowerCase() === 'administrador';
         const elegidos = Object.entries(claves)
-          .filter(([campo]) => fila[campo] === 'Sí')
+          .filter(([campo]) => fila[campo] === 'Sí' || (esAdmin && campo === 'administracion'))
           .map(([, clave]) => permisos.find((p) => p.clave === clave)!.idPermiso);
         const otros = (registro?.origen as { otros: number[] } | undefined)?.otros ?? [];
         await api.put(`roles/${idRol}/permisos`, { permisos: [...elegidos, ...otros] });

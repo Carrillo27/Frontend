@@ -138,7 +138,7 @@ export class CatalogoDiseno implements OnInit {
     if (pagina >= 1 && pagina <= this.totalPaginas()) this.pagina.set(pagina);
   }
   bloqueado(campo: Campo) {
-    return !!this.editing && !!campo.soloAlta;
+    return (!!this.editing && !!campo.soloAlta) || !!campo.bloqueadoCuando?.(this.draft);
   }
   open(modal: Modal, registro?: Registro) {
     this.editing = registro ?? null;
