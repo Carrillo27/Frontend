@@ -81,6 +81,12 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
   private auth = inject(Auth);
   /** Con sesión real consulta la API; en modo demostración muestra ventas de muestra. */
   readonly real = !this.auth.demo();
+  puedeGenerarReporte() {
+    return this.auth.tienePermiso('reportes.generar');
+  }
+  puedeGenerarTicket() {
+    return this.auth.tienePermiso('tickets.generar');
+  }
   formulario = viewChild(ValidarFormulario);
   readonly reglaFecha: ReglasCampo = { obligatorio: true, tipo: 'date' };
   reglaFin(): ReglasCampo {
@@ -253,6 +259,7 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
   }
 
   generarReporte() {
+    if (!this.puedeGenerarReporte()) return;
     if (this.formulario() && !this.formulario()!.validar()) return;
     const ventana = window.open('', '_blank');
     if (!ventana) {
@@ -444,6 +451,7 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
   }
 
   imprimirTicket(venta: Venta) {
+    if (!this.puedeGenerarTicket()) return;
     if (!venta.items.length) {
       this.detalleError.set('Espera a que cargue el detalle de la venta para imprimir el ticket.');
       return;

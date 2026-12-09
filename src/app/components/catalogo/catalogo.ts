@@ -46,6 +46,10 @@ export interface Catalogo {
   note: string;
   /** Muestra una acción de eliminación en las filas. */
   eliminar?: boolean;
+  /** Clave de permiso requerida para mostrar el botón Eliminar (si se omite, basta acceso al módulo). */
+  permisoEliminar?: string;
+  /** Recarga la sesión actual tras guardar cambios (útil al editar roles/permisos). */
+  recargarSesion?: boolean;
   /** Oculta el alta cuando el catálogo debe limitarse a registros predefinidos. */
   crear?: boolean;
   fields: Campo[];

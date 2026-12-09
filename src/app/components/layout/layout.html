@@ -1,5 +1,5 @@
 <header class="barra-superior">
-  <a class="marca-papeleria" routerLink="/caja" aria-label="Ir a Caja y ventas">
+  <a class="marca-papeleria" [routerLink]="auth.rutaInicial()" aria-label="Ir al inicio">
     <img src="/assets/logo-papeleria-sol-transparente.png" alt="Papelería Sol" class="logo-papeleria" />
   </a>
   <div class="acciones-superiores">
@@ -35,34 +35,48 @@
     </div>
 
     <nav class="navegacion-modulos" aria-label="Módulos">
-      <a routerLink="/caja" routerLinkActive="activo" ariaCurrentWhenActive="page" title="Caja y equipos de cómputo">
-        <img src="/assets/icons/caja.png" alt="" class="icono-modulo" />
-        <span class="texto-modulo"><strong>Caja y equipos de cómputo</strong><small>Venta y renta de equipos</small></span>
-      </a>
-      <a routerLink="/servicios" routerLinkActive="activo" ariaCurrentWhenActive="page" title="Servicios">
-        <img src="/assets/icons/servicios.png" alt="" class="icono-modulo" />
-        <span class="texto-modulo"><strong>Servicios</strong><small>Cómputo, impresión y más</small></span>
-      </a>
-      <a routerLink="/corte-caja" routerLinkActive="activo" ariaCurrentWhenActive="page" title="Corte de caja">
-        <img src="/assets/icons/corte-caja.png" alt="" class="icono-modulo" />
-        <span class="texto-modulo"><strong>Corte de caja</strong><small>Turnos e historial de cierres</small></span>
-      </a>
-      <a routerLink="/reportes" routerLinkActive="activo" ariaCurrentWhenActive="page" title="Reportes">
-        <img src="/assets/icons/reportes.png" alt="" class="icono-modulo" />
-        <span class="texto-modulo"><strong>Reportes</strong><small>Ventas por periodo y PDF</small></span>
-      </a>
-      <a routerLink="/productos" routerLinkActive="activo" ariaCurrentWhenActive="page" title="Productos">
-        <img src="/assets/icons/productos.png" alt="" class="icono-modulo" />
-        <span class="texto-modulo"><strong>Productos</strong><small>Catálogo e inventario</small></span>
-      </a>
-      <a routerLink="/administracion" routerLinkActive="activo" ariaCurrentWhenActive="page" title="Administración">
-        <img src="/assets/icons/administracion.png" alt="" class="icono-modulo" />
-        <span class="texto-modulo"><strong>Administración</strong><small>Usuarios, categorías y equipos</small></span>
-      </a>
-      <a routerLink="/proveedores" routerLinkActive="activo" ariaCurrentWhenActive="page" title="Proveedores">
-        <img src="/assets/icons/proveedor.png" alt="" class="icono-modulo" />
-        <span class="texto-modulo"><strong>Proveedores</strong><small>Gestión de proveedores</small></span>
-      </a>
+      @if (auth.tienePermiso('ventas.cobrar')) {
+        <a routerLink="/caja" routerLinkActive="activo" ariaCurrentWhenActive="page" title="Caja y equipos de cómputo">
+          <img src="/assets/icons/caja.png" alt="" class="icono-modulo" />
+          <span class="texto-modulo"><strong>Caja y equipos de cómputo</strong><small>Venta y renta de equipos</small></span>
+        </a>
+      }
+      @if (auth.tienePermiso('servicios.configurar')) {
+        <a routerLink="/servicios" routerLinkActive="activo" ariaCurrentWhenActive="page" title="Servicios">
+          <img src="/assets/icons/servicios.png" alt="" class="icono-modulo" />
+          <span class="texto-modulo"><strong>Servicios</strong><small>Cómputo, impresión y más</small></span>
+        </a>
+      }
+      @if (auth.tienePermiso('corte_caja.ver')) {
+        <a routerLink="/corte-caja" routerLinkActive="activo" ariaCurrentWhenActive="page" title="Corte de caja">
+          <img src="/assets/icons/corte-caja.png" alt="" class="icono-modulo" />
+          <span class="texto-modulo"><strong>Corte de caja</strong><small>Turnos e historial de cierres</small></span>
+        </a>
+      }
+      @if (auth.tienePermiso('reportes.ver')) {
+        <a routerLink="/reportes" routerLinkActive="activo" ariaCurrentWhenActive="page" title="Reportes">
+          <img src="/assets/icons/reportes.png" alt="" class="icono-modulo" />
+          <span class="texto-modulo"><strong>Reportes</strong><small>Ventas por periodo y PDF</small></span>
+        </a>
+      }
+      @if (auth.tienePermiso('inventario.ver')) {
+        <a routerLink="/productos" routerLinkActive="activo" ariaCurrentWhenActive="page" title="Productos">
+          <img src="/assets/icons/productos.png" alt="" class="icono-modulo" />
+          <span class="texto-modulo"><strong>Productos</strong><small>Catálogo e inventario</small></span>
+        </a>
+      }
+      @if (auth.tienePermiso('usuarios.administrar')) {
+        <a routerLink="/administracion" routerLinkActive="activo" ariaCurrentWhenActive="page" title="Administración">
+          <img src="/assets/icons/administracion.png" alt="" class="icono-modulo" />
+          <span class="texto-modulo"><strong>Administración</strong><small>Usuarios, categorías y equipos</small></span>
+        </a>
+      }
+      @if (auth.tienePermiso('proveedores.ver')) {
+        <a routerLink="/proveedores" routerLinkActive="activo" ariaCurrentWhenActive="page" title="Proveedores">
+          <img src="/assets/icons/proveedor.png" alt="" class="icono-modulo" />
+          <span class="texto-modulo"><strong>Proveedores</strong><small>Gestión de proveedores</small></span>
+        </a>
+      }
     </nav>
   </aside>
 

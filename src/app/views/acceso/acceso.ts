@@ -49,7 +49,7 @@ export class Acceso {
       await this.auth.ingresar(this.username.trim(), this.password);
       this.ticket.limpiar();
       this.password = '';
-      await this.router.navigateByUrl('/caja');
+      await this.router.navigateByUrl(this.auth.rutaInicial());
     } catch (e) {
       this.error.set(mensajeError(e));
     } finally {

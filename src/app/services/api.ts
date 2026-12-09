@@ -8,6 +8,7 @@ export interface Usuario {
   nombres: string;
   apellidoPaterno: string;
   username: string;
+  permisos?: string[];
 }
 export interface Producto {
   idProducto: number;

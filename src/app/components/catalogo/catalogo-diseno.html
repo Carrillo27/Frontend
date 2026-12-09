@@ -64,7 +64,7 @@
               <button type="button" class="boton-accion boton-editar" (click)="open(editor, row)" aria-label="Editar registro" title="Editar">
                 Editar
               </button>
-              @if (config().eliminar) {
+              @if (puedeEliminar()) {
                 <button
                   type="button"
                   class="boton-accion boton-eliminar"

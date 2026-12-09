@@ -30,7 +30,7 @@
     ><label class="field">Fin<input type="date" name="fin" [(ngModel)]="fin" required [appValidar]="reglaFin()" #hasta="campoValidado" (change)="periodo = 'personalizado'" /><app-aviso-campo [campo]="hasta" /></label
     ><button class="boton" [disabled]="cargando()">Buscar</button
     ><button type="button" class="boton boton-contorno" (click)="filtros.validar() && buscar()" [disabled]="cargando()">Actualizar</button
-    ><button type="button" class="boton boton-contorno boton-reporte" (click)="generarReporte()">Generar reporte</button>
+    >@if (puedeGenerarReporte()) {<button type="button" class="boton boton-contorno boton-reporte" (click)="generarReporte()">Generar reporte</button>}
   </form>
 }
 @if (error()) {
@@ -176,9 +176,9 @@
     </div>
     <div class="form-actions">
       <strong>Total: {{ venta.total | currency: 'MXN' : 'symbol-narrow' }}</strong
-      ><button class="boton" (click)="imprimirTicket(venta)" [disabled]="!venta.items.length" title="Imprimir ticket térmico de 80 mm">
+      >@if (puedeGenerarTicket()) {<button class="boton" (click)="imprimirTicket(venta)" [disabled]="!venta.items.length" title="Imprimir ticket térmico de 80 mm">
         Imprimir ticket</button
-      ><button class="boton boton-contorno" (click)="modal.cerrar()">Cerrar</button>
+      >}<button class="boton boton-contorno" (click)="modal.cerrar()">Cerrar</button>
     </div>
   }
 </app-modal>

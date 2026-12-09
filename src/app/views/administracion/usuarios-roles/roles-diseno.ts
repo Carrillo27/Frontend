@@ -8,6 +8,7 @@ export const rolesDiseno: Catalogo = {
   // Administrador y Trabajador son los dos roles base y el Backend los conserva.
   eliminar: false,
   crear: false,
+  recargarSesion: true,
   title: 'Roles',
   subtitle: '',
   panel: 'Roles',

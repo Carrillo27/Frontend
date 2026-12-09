@@ -8,6 +8,7 @@ import {
 
 export const productosDiseno: Catalogo = {
   eliminar: true,
+  permisoEliminar: 'productos.eliminar',
   title: 'Productos',
   subtitle: 'Administra los productos, precios y existencias.',
   panel: 'Productos registrados',

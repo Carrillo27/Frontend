@@ -140,6 +140,11 @@ export class CatalogoDiseno implements OnInit {
   bloqueado(campo: Campo) {
     return (!!this.editing && !!campo.soloAlta) || !!campo.bloqueadoCuando?.(this.draft);
   }
+  puedeEliminar() {
+    const cfg = this.config();
+    if (!cfg.eliminar) return false;
+    return !cfg.permisoEliminar || this.auth.tienePermiso(cfg.permisoEliminar);
+  }
   open(modal: Modal, registro?: Registro) {
     this.editing = registro ?? null;
     this.draft = registro
@@ -200,6 +205,7 @@ export class CatalogoDiseno implements OnInit {
     this.errorFormulario.set('');
     try {
       await this.conexion.guardar({ ...this.draft }, this.editing ?? undefined);
+      if (this.config().recargarSesion) await this.auth.recargar();
       // `true`: la ventana está bloqueada mientras se guarda, así que se fuerza el cierre.
       modal.cerrar(true);
       this.message.set(this.editing ? 'Cambios guardados.' : 'Registro creado.');
