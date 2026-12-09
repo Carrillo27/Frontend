@@ -806,3 +806,26 @@ textarea.campo-invalido:focus { box-shadow: 0 0 0 2px #b4231826; }
   cursor: not-allowed;
   box-shadow: none;
 }
+.quitar-linea {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #7b8480;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.quitar-linea:hover:not(:disabled) {
+  background: #fdecee;
+  color: #b82c39;
+}
+.quitar-linea:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

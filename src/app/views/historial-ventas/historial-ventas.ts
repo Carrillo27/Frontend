@@ -43,10 +43,41 @@ interface ResumenReporteApi {
   ingresoTotal: number;
   ticketsCobrados: number;
   ticketPromedio: number;
+  ticketMinimo?: number;
+  ticketMaximo?: number;
+  ingresoProductos?: number;
+  utilidadProductos?: number;
+  ingresoServicios?: number;
+  ingresoRentaComputo?: number;
+}
+interface MetodoReporteApi {
+  metodo: string;
+  tipo: string;
+  tickets: number;
+  total: number;
+}
+interface StockBajoApi {
+  idProducto: number;
+  codigoBarras: string;
+  nombre: string;
+  stockActual: number;
+  stockMinimo: number;
+  faltante: number;
+}
+interface AnalisisIaApi {
+  origen: string;
+  modelo: string;
+  resumenEjecutivo: string;
+  focosAtencion: string[];
+  recomendaciones: string[];
+  aviso?: string;
 }
 interface ReporteVentasApi {
+  sucursal?: string;
   ventas: VentaApi[];
+  metodosPago?: MetodoReporteApi[];
   productosMasVendidos: ProductoReporteApi[];
+  stockBajo?: StockBajoApi[];
   resumen: ResumenReporteApi;
 }
 interface DetalleApi {
@@ -99,8 +130,15 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
   cargando = signal(false);
   selected = signal<Venta | null>(null);
   detalleError = signal('');
+  sucursalNombre = signal('');
   productosReporte = signal<ProductoReporteApi[]>([]);
   resumenReporte = signal<ResumenReporteApi | null>(null);
+  metodosReporte = signal<MetodoReporteApi[]>([]);
+  stockBajoReporte = signal<StockBajoApi[]>([]);
+  analisisIA = signal<AnalisisIaApi | null>(null);
+  analizandoIA = signal(false);
+  errorIA = signal('');
+  private periodoAnalisis = '';
   pagina = signal(1);
   readonly opcionesPagina = [10, 25, 50, 100];
   tamanioPagina = signal(10);
@@ -195,6 +233,10 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
       );
       this.productosReporte.set([]);
       this.resumenReporte.set(null);
+      this.metodosReporte.set([]);
+      this.stockBajoReporte.set([]);
+      this.analisisIA.set(null);
+      this.periodoAnalisis = '';
       this.pagina.set(1);
       return;
     }
@@ -204,6 +246,13 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
     this.resultados.set([]);
     this.productosReporte.set([]);
     this.resumenReporte.set(null);
+    this.metodosReporte.set([]);
+    this.stockBajoReporte.set([]);
+    if (this.periodoAnalisis !== `${this.inicio}|${this.fin}`) {
+      this.analisisIA.set(null);
+      this.periodoAnalisis = '';
+    }
+    this.errorIA.set('');
     try {
       const ruta = `reportes/ventas?desde=${this.inicio}&hasta=${this.fin}`;
       const reporte = await this.api.get<ReporteVentasApi>(ruta);
@@ -220,14 +269,72 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
           items: [],
         })),
       );
+      this.sucursalNombre.set(reporte.sucursal ?? '');
       this.productosReporte.set(reporte.productosMasVendidos ?? []);
       this.resumenReporte.set(reporte.resumen ?? null);
+      this.metodosReporte.set(reporte.metodosPago ?? []);
+      this.stockBajoReporte.set(reporte.stockBajo ?? []);
       this.pagina.set(1);
     } catch (e) {
       this.error.set(mensajeError(e));
     } finally {
       this.cargando.set(false);
     }
+  }
+
+  async analizarConIA(silencioso = false) {
+    if (this.analizandoIA()) return;
+    if (validarValor(this.inicio, this.reglaFecha) || validarValor(this.fin, this.reglaFin())) return;
+    const clave = `${this.inicio}|${this.fin}`;
+    if (!this.real) {
+      this.analisisIA.set(this.analisisLocalRespaldo('Vista previa en modo demostración.'));
+      this.periodoAnalisis = clave;
+      return;
+    }
+    this.analizandoIA.set(true);
+    if (!silencioso) this.errorIA.set('');
+    try {
+      const analisis = await this.api.get<AnalisisIaApi>(
+        `reportes/analisis?desde=${this.inicio}&hasta=${this.fin}`,
+      );
+      this.analisisIA.set(analisis);
+      this.periodoAnalisis = clave;
+    } catch (e) {
+      if (!silencioso) this.errorIA.set(mensajeError(e));
+      if (!this.analisisIA()) {
+        this.analisisIA.set(this.analisisLocalRespaldo('No se pudo conectar con la IA; se muestra el resumen automático.'));
+      }
+    } finally {
+      this.analizandoIA.set(false);
+    }
+  }
+
+  private analisisLocalRespaldo(aviso: string): AnalisisIaApi {
+    const moneda = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
+    const top = this.productosMasVendidos()[0];
+    return {
+      origen: 'respaldo',
+      modelo: 'local',
+      resumenEjecutivo: this.cobradas
+        ? `Se registraron ${this.cobradas} ventas cobradas por ${moneda.format(this.ingreso)} (promedio de ${moneda.format(this.promedio)} por ticket), con utilidad estimada en productos de ${moneda.format(this.utilidad)}.`
+        : 'No se registraron ventas cobradas en el periodo seleccionado.',
+      focosAtencion: [
+        top && top.cantidad > 0
+          ? `Concepto con mayor demanda: ${top.nombre} (${top.cantidad} unidades).`
+          : 'Sin movimiento suficiente de productos en el rango consultado.',
+        this.stockBajoReporte().length
+          ? `Hay ${this.stockBajoReporte().length} productos por debajo o en el límite del stock mínimo.`
+          : 'Todos los productos activos superan su stock mínimo configurado.',
+      ],
+      recomendaciones: [
+        this.stockBajoReporte().length
+          ? `Priorizar reposición de ${this.stockBajoReporte()[0].nombre} (${this.stockBajoReporte()[0].stockActual} disponibles).`
+          : 'Mantener el seguimiento semanal del inventario de mayor rotación.',
+        'Revisar el desempeño de impresiones y renta de cómputo para impulsar paquetes en mostrador.',
+        'Conciliar los importes totales por método de pago al cierre de turno.',
+      ],
+      aviso,
+    };
   }
 
   hoy() {
@@ -258,7 +365,7 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
     void this.buscar();
   }
 
-  generarReporte() {
+  async generarReporte() {
     if (!this.puedeGenerarReporte()) return;
     if (this.formulario() && !this.formulario()!.validar()) return;
     const ventana = window.open('', '_blank');
@@ -266,11 +373,21 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
       this.error.set('Permite las ventanas emergentes para generar el reporte.');
       return;
     }
+    const clave = `${this.inicio}|${this.fin}`;
+    if (!this.analisisIA() || this.periodoAnalisis !== clave) {
+      ventana.document.write(
+        '<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Generando reporte…</title></head>'
+        + '<body style="font-family:Arial,sans-serif;color:#304b43;padding:32px;background:#f7faf8">'
+        + '<h2>Preparando reporte ejecutivo e insights de IA…</h2><p>Un momento por favor.</p></body></html>',
+      );
+      await this.analizarConIA(true);
+    }
+
     const moneda = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
     const porcentaje = new Intl.NumberFormat('es-MX', {
       style: 'percent',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
     });
     const escapar = (valor: unknown) =>
       String(valor ?? '').replace(/[&<>"']/g, (caracter) => ({
@@ -284,21 +401,48 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
     const nombreUsuario = usuario
       ? `${usuario.nombres} ${usuario.apellidoPaterno}`.trim() || usuario.username
       : 'Usuario General';
+    const sucursal = this.sucursalNombre() || `Sucursal ${usuario?.idSucursal ?? 1}`;
+    const logoUrl = `${window.location.origin}/assets/logo-papeleria-sol-transparente.png`;
     const generado = new Intl.DateTimeFormat('es-MX', {
       dateStyle: 'short',
       timeStyle: 'short',
     }).format(new Date());
-    const filas = this.resultados().length
-      ? this.resultados()
-          .map(
-            (venta) => {
-              const comentario =
-                venta.estado === 'Cobrado' ? 'Venta cobrada' : `Venta ${venta.estado.toLowerCase()}`;
-              return `<tr><td>${escapar(this.fechaVisible(venta.fecha))}</td><td>${escapar(venta.hora)}</td><td>#${venta.id}</td><td>${escapar(comentario)}</td><td>${escapar(venta.metodo)}</td><td>${escapar(venta.usuario)}</td><td class="monetario">${moneda.format(venta.total)}</td></tr>`;
-            },
-          )
-          .join('')
-      : '<tr><td colspan="7">No hay ventas en el periodo seleccionado.</td></tr>';
+
+    const resumen = this.resumenReporte();
+    const ingresoTotal = this.ingreso;
+    const ingProd = Number(resumen?.ingresoProductos ?? ingresoTotal);
+    const ingServ = Number(resumen?.ingresoServicios ?? 0);
+    const ingPc = Number(resumen?.ingresoRentaComputo ?? 0);
+    const totalRubros = ingProd + ingServ + ingPc;
+    const pctRubro = (v: number) => (totalRubros > 0 ? Math.round((v / totalRubros) * 1000) / 10 : 0);
+
+    const metodos = this.metodosReporte().length
+      ? this.metodosReporte()
+      : this.desgloseMetodosLocal();
+    const totalMetodos = metodos.reduce((s, m) => s + Number(m.total || 0), 0);
+    const metodoLider = metodos[0];
+    const pctMetodoLider = metodoLider && totalMetodos > 0
+      ? porcentaje.format(Number(metodoLider.total || 0) / totalMetodos)
+      : '0.0%';
+
+    const barraRubros = totalRubros > 0
+      ? `<div class="barra-apilada"><span style="width:${pctRubro(ingProd)}%;background:#30735f"></span>`
+        + `<span style="width:${pctRubro(ingServ)}%;background:#5c9d89"></span>`
+        + `<span style="width:${pctRubro(ingPc)}%;background:#99c4b6"></span></div>`
+      : '<div class="barra-apilada"><span style="width:100%;background:#dce5df"></span></div>';
+
+    const coloresMet = ['#30735f', '#4e8f7b', '#87b8a8', '#c3dcd3'];
+    const barraMetodos = totalMetodos > 0
+      ? `<div class="barra-apilada">${metodos.map((m, i) => {
+          const w = Math.round((Number(m.total || 0) / totalMetodos) * 1000) / 10;
+          return `<span style="width:${w}%;background:${coloresMet[i % coloresMet.length]}"></span>`;
+        }).join('')}</div>`
+      : '<div class="barra-apilada"><span style="width:100%;background:#dce5df"></span></div>';
+
+    const textoMetodos = metodos.length
+      ? metodos.map((m) => `${escapar(m.metodo)}: ${moneda.format(Number(m.total || 0))} (${m.tickets})`).join(' · ')
+      : 'Sin cobros registrados';
+
     const productos = this.productosMasVendidos();
     const graficaProductos = this.graficaBarrasSvg(productos, escapar);
     const totalUnidades = productos.reduce((total, producto) => total + Number(producto.cantidad || 0), 0);
@@ -319,13 +463,136 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
           })
           .join('')
       : '<tr><td colspan="5">No hay productos vendidos en el periodo seleccionado.</td></tr>';
-    const participacionTop = totalUnidades ? porcentaje.format(1) : porcentaje.format(0);
-    ventana.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Reporte de movimientos de caja</title><style>
-      @page{size:letter;margin:12mm}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#1f302b;font-family:Arial,Helvetica,sans-serif;font-size:10px}.hoja{position:relative;min-height:245mm;padding-bottom:14mm;break-after:page}.hoja:last-child{break-after:auto}.encabezado{display:grid;grid-template-columns:1fr 1.6fr 1fr;align-items:start;border-top:1px solid #8d9791;border-bottom:1px solid #8d9791;padding:7px 0 6px}.marca{font-size:12px;font-weight:700;letter-spacing:.03em}.titulo-header{text-align:center;font-weight:700;font-size:11px}.periodo{text-align:right;font-size:9px}.meta{display:flex;justify-content:space-between;border-bottom:1px solid #b8beb9;padding:6px 0;font-size:9px}.meta strong{font-weight:700}.subtitulo{font-weight:700;font-size:12px;margin:13px 0 6px;border-bottom:1px solid #b8beb9;padding-bottom:5px}p{margin:4px 0;color:#384c45;line-height:1.35}.descripcion{font-size:9px;margin:8px 0 12px}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8.5px}th{background:#0d5c9e;color:#fff;font-weight:700;text-align:left;padding:4px 5px;border:1px solid #0d5c9e}td{padding:4px 5px;border-bottom:1px solid #d6dcd7;vertical-align:top;overflow-wrap:anywhere}tbody tr:nth-child(even){background:#f3f5f3}.monetario{text-align:right;white-space:nowrap}.numerico{text-align:right;white-space:nowrap}.ventas th:nth-child(1){width:11%}.ventas th:nth-child(2){width:8%}.ventas th:nth-child(3){width:11%}.ventas th:nth-child(4){width:27%}.ventas th:nth-child(5){width:12%}.ventas th:nth-child(6){width:16%}.ventas th:nth-child(7){width:15%}.grafica{border:1px solid #cbd5cf;padding:8px 10px;margin:10px 0 12px;break-inside:avoid}.grafica h2{font-size:12px;margin:0 0 3px}.grafica p{font-size:9px;margin:0 0 5px}.grafica-barras{display:block;width:100%;height:auto;min-height:180px}.grafica-barras .eje{stroke:#c9d3cd;stroke-width:1}.grafica-barras .barra{fill:#0b6b2a}.grafica-barras .barra.sin-datos{fill:#bdc9c1}.grafica-barras text{font-family:Arial,sans-serif;fill:#36594d;font-size:10px}.grafica-barras .valor{font-weight:bold;fill:#0b6b2a}.productos th:nth-child(1){width:8%}.productos th:nth-child(2){width:42%}.productos th:nth-child(3){width:16%}.productos th:nth-child(4){width:19%}.productos th:nth-child(5){width:15%}.conclusiones{margin-top:12px;border-top:1px solid #8d9791;padding-top:8px;font-size:9px}.total-general{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #1f302b;border-bottom:1px solid #1f302b;margin-top:14px;padding:7px 0;font-size:11px;font-weight:700}.total-general strong{font-size:14px}.pie-pagina{position:absolute;bottom:0;left:0;right:0;border-top:1px solid #8d9791;padding-top:4px;display:flex;justify-content:space-between;color:#51645c;font-size:8px}.pagina:after{content:'Página ' counter(page) ' / ' counter(pages)}@media print{button{display:none}}
-    </style></head><body><section class="hoja"><header class="encabezado"><div class="marca">PAPELERÍA SOL</div><div class="titulo-header">Reporte de movimientos de caja</div><div class="periodo"><strong>Periodo:</strong> ${escapar(this.fechaVisible(this.inicio))} - ${escapar(this.fechaVisible(this.fin))}</div></header><div class="meta"><span><strong>Usuario:</strong> ${escapar(nombreUsuario)}</span><span><strong>Generado:</strong> ${escapar(generado)}</span></div><h2 class="subtitulo">Todas las ventas del periodo</h2><table class="ventas"><thead><tr><th>Fecha</th><th>Hora</th><th>ID venta</th><th>Comentario</th><th>Método</th><th>Usuario</th><th>Total</th></tr></thead><tbody>${filas}</tbody></table><div class="total-general"><span>Total general</span><strong>${moneda.format(this.ingreso)}</strong></div><footer class="pie-pagina"><span>Generado desde Papelería Sol</span><span class="pagina"></span></footer></section><section class="hoja"><header class="encabezado"><div class="marca">PAPELERÍA SOL</div><div class="titulo-header">Análisis de productos más vendidos</div><div class="periodo"><strong>Periodo:</strong> ${escapar(this.fechaVisible(this.inicio))} - ${escapar(this.fechaVisible(this.fin))}</div></header><div class="meta"><span><strong>Usuario:</strong> ${escapar(nombreUsuario)}</span><span><strong>Generado:</strong> ${escapar(generado)}</span></div><p class="descripcion">Durante el periodo del ${escapar(this.fechaVisible(this.inicio))} al ${escapar(this.fechaVisible(this.fin))} se muestran los 10 productos con mayor número de unidades vendidas, ordenados de mayor a menor.</p><section class="grafica"><h2>Unidades vendidas por producto</h2><p>Los productos se ordenan por cantidad de unidades vendidas.</p>${graficaProductos}</section><table class="productos"><thead><tr><th>No.</th><th>Producto</th><th>Unidades</th><th>Importe</th><th>Participación</th></tr></thead><tbody>${filasProductos}</tbody></table><div class="conclusiones"><strong>Conclusión:</strong><p>Los productos mostrados concentran el ${participacionTop} de las unidades registradas entre los productos incluidos en este análisis.</p></div><footer class="pie-pagina"><span>Generado desde Papelería Sol</span><span class="pagina"></span></footer></section></body></html>`);
+
+    const stockBajo = this.stockBajoReporte();
+    const bloqueStock = stockBajo.length
+      ? `<h3 class="subtitulo subtitulo-alerta">Alertas de inventario (stock actual ≤ mínimo)</h3>
+         <table class="stock-bajo"><thead><tr><th>Producto</th><th class="numerico">Stock actual</th><th class="numerico">Stock mínimo</th><th class="numerico">Faltante</th></tr></thead><tbody>${
+           stockBajo.slice(0, 6).map((s) =>
+             `<tr><td>${escapar(s.nombre)}</td><td class="numerico">${s.stockActual}</td><td class="numerico">${s.stockMinimo}</td><td class="numerico critica">${s.stockActual === 0 ? 'Agotado' : `-${s.faltante}`}</td></tr>`
+           ).join('')
+         }</tbody></table>`
+      : '<div class="sin-alertas"><strong>Inventario saludable:</strong> Ningún producto activo está por debajo de su stock mínimo.</div>';
+
+    const ia = this.analisisIA() ?? this.analisisLocalRespaldo('');
+    const etiquetaIA = ia.origen === 'ia' ? `IA · ${escapar(ia.modelo)}` : 'Resumen automático';
+    const focosHtml = ia.focosAtencion.map((f) => `<li>${escapar(f)}</li>`).join('');
+    const recsHtml = ia.recomendaciones.map((r) => `<li>${escapar(r)}</li>`).join('');
+    const avisoHtml = ia.aviso ? `<p class="ia-aviso">${escapar(ia.aviso)}</p>` : '';
+
+    const filas = this.resultados().length
+      ? this.resultados()
+          .map((venta) => {
+            const comentario =
+              venta.estado === 'Cobrado' ? 'Venta cobrada' : `Venta ${venta.estado.toLowerCase()}`;
+            return `<tr><td>${escapar(this.fechaVisible(venta.fecha))}</td><td>${escapar(venta.hora)}</td><td>#${venta.id}</td><td>${escapar(comentario)}</td><td>${escapar(venta.metodo)}</td><td>${escapar(venta.usuario)}</td><td class="monetario">${moneda.format(venta.total)}</td></tr>`;
+          })
+          .join('')
+      : '<tr><td colspan="7">No hay ventas en el periodo seleccionado.</td></tr>';
+
+    const rangoTickets = this.cobradas > 0 && resumen?.ticketMinimo !== undefined
+      ? `Rango: ${moneda.format(Number(resumen.ticketMinimo || 0))} – ${moneda.format(Number(resumen.ticketMaximo || 0))}`
+      : 'Sin rango disponible';
+    const margenProd = ingProd > 0 ? porcentaje.format(this.utilidad / ingProd) : '0.0%';
+
+    const encabezadoHtml = (tituloHoja: string) =>
+      `<header class="encabezado">`
+      + `<div class="marca-bloque"><img class="logo" src="${escapar(logoUrl)}" alt="Papelería Sol" onerror="this.style.display='none'"><div><div class="marca">PAPELERÍA SOL</div><div class="sucursal">${escapar(sucursal)}</div></div></div>`
+      + `<div class="titulo-header">${escapar(tituloHoja)}</div>`
+      + `<div class="periodo"><strong>Periodo:</strong> ${escapar(this.fechaVisible(this.inicio))} – ${escapar(this.fechaVisible(this.fin))}<br><strong>Generado:</strong> ${escapar(generado)}</div>`
+      + `</header>`
+      + `<div class="meta"><span><strong>Emitido por:</strong> ${escapar(nombreUsuario)}</span><span><strong>Moneda:</strong> MXN</span></div>`;
+
+    ventana.document.open();
+    ventana.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Reporte Ejecutivo · Papelería Sol</title><style>
+      @page{size:letter;margin:12mm 12mm 15mm 12mm;@bottom-left{content:"Generado desde Papelería Sol · Reporte Ejecutivo";color:#71847c;font-family:Arial,Helvetica,sans-serif;font-size:8px}@bottom-right{content:"Página " counter(page) " de " counter(pages);color:#304b43;font-family:Arial,Helvetica,sans-serif;font-size:8px;font-weight:700}}
+      *{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#304b43;font-family:Arial,Helvetica,sans-serif;font-size:9.5px}
+      .hoja{break-after:page}.hoja:last-child{break-after:auto}
+      .encabezado{display:grid;grid-template-columns:1.25fr 1.5fr 1.15fr;align-items:center;border-top:3px solid #30735f;border-bottom:1px solid #dce5df;padding:7px 0 6px;gap:8px}
+      .marca-bloque{display:flex;align-items:center;gap:8px}.logo{height:30px;width:auto;object-fit:contain}
+      .marca{font-size:12px;font-weight:700;color:#30735f;letter-spacing:.03em}.sucursal{font-size:8.5px;color:#71847c}
+      .titulo-header{text-align:center;font-weight:700;font-size:11.5px;color:#304b43}.periodo{text-align:right;font-size:8.5px;line-height:1.35;color:#71847c}
+      .meta{display:flex;justify-content:space-between;border-bottom:1px solid #dce5df;padding:5px 0;font-size:8.5px;color:#71847c;margin-bottom:8px}
+      .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}
+      .kpi{background:#f7faf8;border:1px solid #dce5df;border-left:3.5px solid #30735f;border-radius:6px;padding:7px 9px}
+      .kpi small{display:block;font-size:7.5px;font-weight:700;text-transform:uppercase;color:#71847c;letter-spacing:.03em}
+      .kpi strong{display:block;font-size:13px;color:#304b43;margin:3px 0 2px}.kpi span{font-size:7.8px;color:#71847c}
+      .barras-dobles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+      .caja-barra{background:#f7faf8;border:1px solid #dce5df;border-radius:6px;padding:7px 9px}
+      .caja-barra strong{display:block;font-size:8.5px;margin-bottom:5px;color:#304b43}
+      .barra-apilada{display:flex;height:9px;border-radius:5px;overflow:hidden;background:#e7f1eb;margin-bottom:4px}
+      .leyenda{font-size:7.8px;color:#71847c;line-height:1.3}
+      .subtitulo{font-weight:700;font-size:10.5px;color:#304b43;margin:10px 0 5px;border-bottom:1px solid #dce5df;padding-bottom:3px}
+      .subtitulo-alerta{color:#991b1b;border-bottom-color:#fecaca}
+      .grafica{border:1px solid #dce5df;border-radius:6px;padding:7px 9px;margin:4px 0 8px;break-inside:avoid}
+      .grafica h2{font-size:10px;margin:0 0 2px;color:#304b43}.grafica p{font-size:8px;margin:0 0 4px;color:#71847c}
+      .grafica-barras{display:block;width:100%;height:auto;max-height:155px}.grafica-barras .eje{stroke:#dce5df;stroke-width:1}
+      .grafica-barras .barra{fill:#30735f}.grafica-barras .barra.sin-datos{fill:#dce5df}
+      .grafica-barras text{font-family:Arial,sans-serif;fill:#304b43;font-size:9.5px}.grafica-barras .valor{font-weight:bold;fill:#30735f}
+      table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8.2px;margin-bottom:8px}
+      th{background:#30735f;color:#fff;font-weight:700;text-align:left;padding:4px 5px;border:1px solid #30735f}
+      .stock-bajo th{background:#991b1b;border-color:#991b1b}.stock-bajo tbody tr{background:#fef2f2}
+      td{padding:3.5px 5px;border-bottom:1px solid #dce5df;vertical-align:top;overflow-wrap:anywhere}
+      tbody tr:nth-child(even){background:#f7faf8}
+      .monetario,.numerico{text-align:right;white-space:nowrap}.critica{color:#991b1b;font-weight:700}
+      .sin-alertas{background:#f7faf8;border:1px solid #dce5df;border-radius:6px;padding:6px 9px;font-size:8.5px;color:#304b43;margin:6px 0}
+      .ia-caja{background:#f7faf8;border:1px solid #dce5df;border-left:4px solid #30735f;border-radius:6px;padding:9px 11px;margin-top:8px;break-inside:avoid}
+      .ia-cabecera{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #dce5df;padding-bottom:4px;margin-bottom:6px}
+      .ia-cabecera strong{font-size:10px;color:#30735f}.ia-badge{background:#e7f1eb;color:#30735f;padding:2px 7px;border-radius:10px;font-size:7.5px;font-weight:700}
+      .ia-caja h4{margin:6px 0 2px;font-size:8.5px;color:#304b43}.ia-caja p{margin:0 0 4px;line-height:1.35;font-size:8.5px}
+      .ia-caja ul{margin:2px 0 4px 16px;padding:0;font-size:8.3px;line-height:1.35}.ia-aviso{color:#71847c;font-style:italic;font-size:7.5px;margin-top:4px}
+      .productos th:nth-child(1){width:7%}.productos th:nth-child(2){width:45%}.productos th:nth-child(3){width:14%}.productos th:nth-child(4){width:19%}.productos th:nth-child(5){width:15%}
+      .ventas th:nth-child(1){width:11%}.ventas th:nth-child(2){width:8%}.ventas th:nth-child(3){width:10%}.ventas th:nth-child(4){width:26%}.ventas th:nth-child(5){width:13%}.ventas th:nth-child(6){width:17%}.ventas th:nth-child(7){width:15%}
+      .total-general{display:flex;justify-content:space-between;align-items:center;border-top:2px solid #30735f;border-bottom:2px solid #30735f;margin-top:10px;padding:6px 0;font-size:10.5px;font-weight:700}
+      .total-general strong{font-size:13px;color:#30735f}
+    </style></head><body>
+      <section class="hoja">
+        ${encabezadoHtml('Reporte Ejecutivo de Ventas e Insights')}
+        <div class="kpis">
+          <div class="kpi"><small>Ingreso total</small><strong>${moneda.format(ingresoTotal)}</strong><span>${this.cobradas} ventas cobradas</span></div>
+          <div class="kpi"><small>Ticket promedio</small><strong>${moneda.format(this.promedio)}</strong><span>${escapar(rangoTickets)}</span></div>
+          <div class="kpi"><small>Utilidad bruta (productos)</small><strong>${moneda.format(this.utilidad)}</strong><span>Margen aprox. ${margenProd}</span></div>
+          <div class="kpi"><small>Método principal</small><strong>${escapar(metodoLider?.metodo ?? 'Sin datos')}</strong><span>${pctMetodoLider} del ingreso</span></div>
+        </div>
+        <div class="barras-dobles">
+          <div class="caja-barra"><strong>Ingresos por rubro</strong>${barraRubros}<div class="leyenda">Productos: ${moneda.format(ingProd)} (${pctRubro(ingProd)}%) · Servicios: ${moneda.format(ingServ)} (${pctRubro(ingServ)}%) · Cómputo: ${moneda.format(ingPc)} (${pctRubro(ingPc)}%)</div></div>
+          <div class="caja-barra"><strong>Distribución por método de pago</strong>${barraMetodos}<div class="leyenda">${textoMetodos}</div></div>
+        </div>
+        <section class="grafica"><h2>Top 10 productos y servicios más vendidos</h2><p>Unidades acumuladas en el periodo seleccionado.</p>${graficaProductos}</section>
+        ${bloqueStock}
+        <section class="ia-caja">
+          <div class="ia-cabecera"><strong>ANÁLISIS EJECUTIVO E INSIGHTS</strong><span class="ia-badge">${etiquetaIA}</span></div>
+          <h4>1. Resumen del periodo</h4><p>${escapar(ia.resumenEjecutivo)}</p>
+          <h4>2. Focos de atención</h4><ul>${focosHtml}</ul>
+          <h4>3. Recomendaciones accionables</h4><ul>${recsHtml}</ul>
+          ${avisoHtml}
+        </section>
+      </section>
+      <section class="hoja">
+        ${encabezadoHtml('Anexo: Productos Vendidos y Detalle de Ventas')}
+        <h3 class="subtitulo">Productos y servicios más vendidos del periodo (Top 10)</h3>
+        <table class="productos"><thead><tr><th>No.</th><th>Producto / Servicio</th><th class="numerico">Unidades</th><th class="monetario">Importe</th><th class="numerico">Participación</th></tr></thead><tbody>${filasProductos}</tbody></table>
+        <h3 class="subtitulo">Todas las ventas del periodo</h3>
+        <table class="ventas"><thead><tr><th>Fecha</th><th>Hora</th><th>ID venta</th><th>Comentario</th><th>Método</th><th>Usuario</th><th class="monetario">Total</th></tr></thead><tbody>${filas}</tbody></table>
+        <div class="total-general"><span>Total general del periodo (${this.cobradas} tickets cobrados)</span><strong>${moneda.format(ingresoTotal)}</strong></div>
+      </section>
+    </body></html>`);
     ventana.document.close();
     ventana.focus();
-    ventana.print();
+    ventana.setTimeout(() => ventana.print(), 300);
+  }
+
+  private desgloseMetodosLocal(): MetodoReporteApi[] {
+    const mapa = new Map<string, { tickets: number; total: number }>();
+    for (const v of this.resultados().filter((x) => x.estado === 'Cobrado')) {
+      const actual = mapa.get(v.metodo) ?? { tickets: 0, total: 0 };
+      actual.tickets += 1;
+      actual.total += v.total;
+      mapa.set(v.metodo, actual);
+    }
+    return [...mapa.entries()]
+      .sort((a, b) => b[1].total - a[1].total)
+      .map(([metodo, datos]) => ({ metodo, tipo: metodo, tickets: datos.tickets, total: datos.total }));
   }
 
   ventasPagina() {
@@ -427,6 +694,13 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
     const resumen = this.resumenReporte();
     if (this.real && resumen) return Number(resumen.ticketPromedio || 0);
     return this.cobradas ? this.ingreso / this.cobradas : 0;
+  }
+  get utilidad() {
+    const resumen = this.resumenReporte();
+    if (this.real && resumen && resumen.utilidadProductos !== undefined) {
+      return Number(resumen.utilidadProductos || 0);
+    }
+    return 0;
   }
 
   async detalle(v: Venta, m: Modal) {

@@ -160,12 +160,13 @@
               <td>
                 <button
                   type="button"
-                  class="boton-accion boton-eliminar"
+                  class="quitar-linea"
                   (click)="ticket.quitar(l.producto.idProducto)"
                   [disabled]="ocupado()"
-                  [attr.aria-label]="'Eliminar ' + l.producto.nombre"
+                  [attr.aria-label]="'Quitar ' + l.producto.nombre"
+                  title="Quitar del ticket"
                 >
-                  Eliminar
+                  ×
                 </button>
               </td>
             </tr>
