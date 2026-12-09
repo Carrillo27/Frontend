@@ -4,7 +4,7 @@
       <h2>{{ config().panel }}</h2>
       <small class="registro-count">{{ rows().length }} registros</small>
     </div>
-    @if (config().crear !== false) {
+    @if (puedeCrear()) {
       <button class="add boton" (click)="open(editor)" [attr.aria-label]="config().modal">Agregar</button>
     }
   </div>
@@ -61,10 +61,12 @@
             }
             <td>
               <div class="acciones-registro">
-              <button type="button" class="boton-accion boton-editar" (click)="open(editor, row)" aria-label="Editar registro" title="Editar">
-                Editar
-              </button>
-              @if (puedeEliminar()) {
+              @if (puedeEditar()) {
+                <button type="button" class="boton-accion boton-editar" (click)="open(editor, row)" aria-label="Editar registro" title="Editar">
+                  Editar
+                </button>
+              }
+              @if (puedeEliminar(row)) {
                 <button
                   type="button"
                   class="boton-accion boton-eliminar"

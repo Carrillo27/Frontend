@@ -37,6 +37,10 @@ export class Auth {
     if (this.demo()) return true;
     return !!this.usuario()?.permisos?.includes(clave);
   }
+  esAdministrador() {
+    if (this.demo()) return true;
+    return (this.usuario()?.rol ?? '').trim().toLocaleLowerCase() === 'administrador';
+  }
   rutaInicial() {
     const modulo = RUTAS_MODULOS.find((m) => this.tienePermiso(m.permiso));
     return modulo ? modulo.ruta : '/sin-acceso';

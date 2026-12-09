@@ -9,8 +9,8 @@ export interface Campo extends ReglasCampo {
   options: string[];
   /** El campo se captura al crear y queda bloqueado al editar. */
   soloAlta?: boolean;
-  /** Si devuelve true para el borrador actual, el campo queda bloqueado al editar. */
-  bloqueadoCuando?: (fila: Record<string, string>) => boolean;
+  /** Si devuelve true, el campo queda bloqueado aunque no sea `soloAlta`. */
+  bloqueadoCuando?: (fila: Record<string, string>, editando: boolean) => boolean;
   /** Incremento de los campos numéricos; '1' para enteros. Por omisión 0.01. */
   paso?: string;
   /** Texto de ejemplo dentro del campo vacío. */
@@ -48,6 +48,10 @@ export interface Catalogo {
   eliminar?: boolean;
   /** Clave de permiso requerida para mostrar el botón Eliminar (si se omite, basta acceso al módulo). */
   permisoEliminar?: string;
+  /** Permite ocultar el botón Eliminar en filas protegidas (por ejemplo, roles base). */
+  puedeEliminarRegistro?: (registro: Registro) => boolean;
+  /** Si es true, solo el rol Administrador puede ver y gestionar este catálogo. */
+  soloAdministrador?: boolean;
   /** Recarga la sesión actual tras guardar cambios (útil al editar roles/permisos). */
   recargarSesion?: boolean;
   /** Oculta el alta cuando el catálogo debe limitarse a registros predefinidos. */

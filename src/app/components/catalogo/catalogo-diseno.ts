@@ -138,12 +138,22 @@ export class CatalogoDiseno implements OnInit {
     if (pagina >= 1 && pagina <= this.totalPaginas()) this.pagina.set(pagina);
   }
   bloqueado(campo: Campo) {
-    return (!!this.editing && !!campo.soloAlta) || !!campo.bloqueadoCuando?.(this.draft);
+    return (!!this.editing && !!campo.soloAlta) || !!campo.bloqueadoCuando?.(this.draft, !!this.editing);
   }
-  puedeEliminar() {
+  puedeCrear() {
+    const cfg = this.config();
+    if (cfg.crear === false) return false;
+    return !cfg.soloAdministrador || this.auth.esAdministrador();
+  }
+  puedeEditar() {
+    return !this.config().soloAdministrador || this.auth.esAdministrador();
+  }
+  puedeEliminar(registro?: Registro) {
     const cfg = this.config();
     if (!cfg.eliminar) return false;
-    return !cfg.permisoEliminar || this.auth.tienePermiso(cfg.permisoEliminar);
+    if (cfg.soloAdministrador && !this.auth.esAdministrador()) return false;
+    if (cfg.permisoEliminar && !this.auth.tienePermiso(cfg.permisoEliminar)) return false;
+    return !registro || !cfg.puedeEliminarRegistro || cfg.puedeEliminarRegistro(registro);
   }
   open(modal: Modal, registro?: Registro) {
     this.editing = registro ?? null;

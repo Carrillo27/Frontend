@@ -1,26 +1,32 @@
 import { Catalogo, Conexion } from '../../../components/catalogo/catalogo';
 
-const ROLES_PERMITIDOS = ['Administrador', 'Trabajador'] as const;
-const esRolPermitido = (nombre: string) =>
-  ROLES_PERMITIDOS.some((rol) => rol.toLocaleLowerCase() === nombre.trim().toLocaleLowerCase());
+const ROLES_BASE = ['Administrador', 'Trabajador'] as const;
+const esRolBase = (nombre: string) =>
+  ROLES_BASE.some((rol) => rol.toLocaleLowerCase() === nombre.trim().toLocaleLowerCase());
 
 export const rolesDiseno: Catalogo = {
-  // Administrador y Trabajador son los dos roles base y el Backend los conserva.
-  eliminar: false,
-  crear: false,
+  // Solo el rol Administrador puede crear, editar o eliminar roles; Administrador y Trabajador se conservan siempre.
+  eliminar: true,
+  crear: true,
+  soloAdministrador: true,
+  puedeEliminarRegistro: (registro) => !esRolBase(registro.fila['nombre'] ?? ''),
   recargarSesion: true,
   title: 'Roles',
   subtitle: '',
   panel: 'Roles',
-  modal: 'Configuración de Rol / Permisos',
-  note: 'Solo se conservan los roles Administrador y Trabajador; son roles base del sistema.',
+  modal: 'Nuevo rol',
+  note: 'Solo el Administrador puede crear, editar o eliminar roles. Administrador y Trabajador son roles base y no se pueden eliminar.',
   fields: [
     {
       key: 'nombre',
       label: 'Nombre del rol',
-      kind: 'select',
-      options: [...ROLES_PERMITIDOS],
-      soloAlta: true,
+      kind: 'text',
+      options: [],
+      longitudMinima: 2,
+      longitudMaxima: 50,
+      patron: '[A-Za-zÀ-ÖØ-öø-ÿ0-9]+(?:[ ]+[A-Za-zÀ-ÖØ-öø-ÿ0-9]+)*',
+      ayuda: 'Ej. Cajero, Encargado o Bodeguero (2 a 50 caracteres).',
+      bloqueadoCuando: (fila, editando) => editando && esRolBase(fila['nombre'] ?? ''),
     },
     {
       key: 'caja',
@@ -57,7 +63,8 @@ export const rolesDiseno: Catalogo = {
       label: 'Administración',
       kind: 'checkbox',
       options: [],
-      bloqueadoCuando: (fila) => (fila['nombre'] ?? '').trim().toLocaleLowerCase() === 'administrador',
+      bloqueadoCuando: (fila, editando) =>
+        editando && (fila['nombre'] ?? '').trim().toLocaleLowerCase() === 'administrador',
     },
     {
       key: 'proveedores',
@@ -147,9 +154,7 @@ export const rolesDiseno: Catalogo = {
         const [roles, permisos] = await Promise.all([api.get<RolApi[]>('roles'), idsConocidos()]);
         const porId = new Map(permisos.map((p) => [p.idPermiso, p.clave]));
         return Promise.all(
-          roles
-            .filter((rol) => esRolPermitido(rol.nombre))
-            .map(async (rol) => {
+          roles.map(async (rol) => {
             const asignados = await api.get<PermisoApi[]>(`roles/${rol.idRol}/permisos`);
             const claveDe = new Set(asignados.map((p) => porId.get(p.idPermiso)));
             const fila: Record<string, string> = { nombre: rol.nombre };

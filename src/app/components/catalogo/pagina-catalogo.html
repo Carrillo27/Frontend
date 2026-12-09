@@ -3,9 +3,9 @@
     <h1 id="titulo-catalogo">{{ config.title }}</h1>
     <p>{{ config.subtitle }}</p>
   </div>
-  <div [class.dual]="!!secundario">
+  <div [class.dual]="mostrarSecundario()">
     <app-catalogo-diseno [config]="config" />
-    @if (secundario; as catalogoSecundario) {
+    @if (mostrarSecundario() && secundario; as catalogoSecundario) {
       <app-catalogo-diseno [config]="catalogoSecundario" />
     }
   </div>

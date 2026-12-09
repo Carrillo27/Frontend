@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { ActivatedRoute, Route } from '@angular/router';
+import { Auth } from '../../services/auth';
 import { CatalogoDiseno } from './catalogo-diseno';
 import { Catalogo } from './catalogo';
 
@@ -10,12 +11,17 @@ import { Catalogo } from './catalogo';
   styleUrl: '../../styles/estilos-revision.css',
 })
 export class PaginaCatalogo {
+  readonly auth = inject(Auth);
   readonly config: Catalogo;
   readonly secundario?: Catalogo;
 
   constructor(route: ActivatedRoute) {
     this.config = route.snapshot.data['catalogo'];
     this.secundario = route.snapshot.data['secundario'];
+  }
+
+  mostrarSecundario() {
+    return !!this.secundario && (!this.secundario.soloAdministrador || this.auth.esAdministrador());
   }
 }
 
