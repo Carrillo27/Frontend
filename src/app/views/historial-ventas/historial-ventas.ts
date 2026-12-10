@@ -6,6 +6,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Api, mensajeError } from '../../services/api';
 import { Auth } from '../../services/auth';
+import { AnalisisIaApi, ReporteIa } from '../../services/reporte-ia';
 import { Modal } from '../../components/modal/modal';
 
 interface Linea {
@@ -64,14 +65,6 @@ interface StockBajoApi {
   stockMinimo: number;
   faltante: number;
 }
-interface AnalisisIaApi {
-  origen: string;
-  modelo: string;
-  resumenEjecutivo: string;
-  focosAtencion: string[];
-  recomendaciones: string[];
-  aviso?: string;
-}
 interface ReporteVentasApi {
   sucursal?: string;
   ventas: VentaApi[];
@@ -110,6 +103,7 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
   @Input() mostrarResumen = true;
   private api = inject(Api);
   private auth = inject(Auth);
+  private reporteIa = inject(ReporteIa);
   /** Con sesión real consulta la API; en modo demostración muestra ventas de muestra. */
   readonly real = !this.auth.demo();
   puedeGenerarReporte() {
@@ -135,10 +129,11 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
   resumenReporte = signal<ResumenReporteApi | null>(null);
   metodosReporte = signal<MetodoReporteApi[]>([]);
   stockBajoReporte = signal<StockBajoApi[]>([]);
-  analisisIA = signal<AnalisisIaApi | null>(null);
+  analisisIA = this.reporteIa.analisis;
+  iaVisible = this.reporteIa.visible;
+  etiquetaPeriodoAnalisis = this.reporteIa.etiquetaPeriodo;
   analizandoIA = signal(false);
-  errorIA = signal('');
-  private periodoAnalisis = '';
+  errorIA = this.reporteIa.error;
   pagina = signal(1);
   readonly opcionesPagina = [10, 25, 50, 100];
   tamanioPagina = signal(10);
@@ -192,7 +187,21 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
   ];
   resultados = signal<Venta[]>(this.muestra);
 
+  private claveUsuario() {
+    const u = this.auth.usuario();
+    return this.real && u ? `${u.idUsuario}:${u.idSucursal}` : 'demo';
+  }
+
+  private rangoLegible() {
+    return `${this.fechaVisible(this.inicio)} – ${this.fechaVisible(this.fin)}`;
+  }
+
+  cerrarAnalisisIA() {
+    this.reporteIa.cerrar();
+  }
+
   ngOnInit() {
+    this.reporteIa.asegurarUsuario(this.claveUsuario());
     if (this.soloHoy) this.configurarSoloHoy();
     if (this.real || this.soloHoy) void this.buscar();
     if (this.real) {
@@ -235,8 +244,6 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
       this.resumenReporte.set(null);
       this.metodosReporte.set([]);
       this.stockBajoReporte.set([]);
-      this.analisisIA.set(null);
-      this.periodoAnalisis = '';
       this.pagina.set(1);
       return;
     }
@@ -248,10 +255,6 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
     this.resumenReporte.set(null);
     this.metodosReporte.set([]);
     this.stockBajoReporte.set([]);
-    if (this.periodoAnalisis !== `${this.inicio}|${this.fin}`) {
-      this.analisisIA.set(null);
-      this.periodoAnalisis = '';
-    }
     this.errorIA.set('');
     try {
       const ruta = `reportes/ventas?desde=${this.inicio}&hasta=${this.fin}`;
@@ -286,9 +289,16 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
     if (this.analizandoIA()) return;
     if (validarValor(this.inicio, this.reglaFecha) || validarValor(this.fin, this.reglaFin())) return;
     const clave = `${this.inicio}|${this.fin}`;
+    const usuario = this.claveUsuario();
+    const etiqueta = this.rangoLegible();
     if (!this.real) {
-      this.analisisIA.set(this.analisisLocalRespaldo('Vista previa en modo demostración.'));
-      this.periodoAnalisis = clave;
+      this.reporteIa.guardar(
+        this.analisisLocalRespaldo('Vista previa en modo demostración.'),
+        clave,
+        etiqueta,
+        usuario,
+        !silencioso || this.iaVisible(),
+      );
       return;
     }
     this.analizandoIA.set(true);
@@ -297,12 +307,17 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
       const analisis = await this.api.get<AnalisisIaApi>(
         `reportes/analisis?desde=${this.inicio}&hasta=${this.fin}`,
       );
-      this.analisisIA.set(analisis);
-      this.periodoAnalisis = clave;
+      this.reporteIa.guardar(analisis, clave, etiqueta, usuario, !silencioso || this.iaVisible());
     } catch (e) {
       if (!silencioso) this.errorIA.set(mensajeError(e));
-      if (!this.analisisIA()) {
-        this.analisisIA.set(this.analisisLocalRespaldo('No se pudo conectar con la IA; se muestra el resumen automático.'));
+      if (!this.analisisIA() || this.reporteIa.periodo() !== clave) {
+        this.reporteIa.guardar(
+          this.analisisLocalRespaldo('No se pudo conectar con la IA; se muestra el resumen automático.'),
+          clave,
+          etiqueta,
+          usuario,
+          !silencioso || this.iaVisible(),
+        );
       }
     } finally {
       this.analizandoIA.set(false);
@@ -374,7 +389,7 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
       return;
     }
     const clave = `${this.inicio}|${this.fin}`;
-    if (!this.analisisIA() || this.periodoAnalisis !== clave) {
+    if (!this.analisisIA() || this.reporteIa.periodo() !== clave) {
       ventana.document.write(
         '<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Generando reporte…</title></head>'
         + '<body style="font-family:Arial,sans-serif;color:#304b43;padding:32px;background:#f7faf8">'

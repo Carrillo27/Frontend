@@ -328,24 +328,8 @@ td {
 .detail-info p {
   margin: 8px 0 0;
 }
-.ia-panel {
-  border-left: 4px solid var(--verde);
-  margin-bottom: 18px;
-}
-.ia-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  margin-top: 10px;
-}
-.ia-grid ul {
-  margin: 6px 0 0 18px;
-  padding: 0;
-  line-height: 1.45;
-}
 @media (max-width: 850px) {
-  .dual,
-  .ia-grid {
+  .dual {
     grid-template-columns: 1fr;
   }
   .catalog-panel {
@@ -384,7 +368,7 @@ td {
 }
 
 @media (max-width: 620px) {
-  .catalog-panel {
+  .catalog-panel:not(.ia-panel) {
     padding: 14px;
     border-radius: 14px;
   }

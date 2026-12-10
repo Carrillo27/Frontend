@@ -57,29 +57,64 @@
 @if (!soloHoy && errorIA()) {
   <p role="alert" class="error">{{ errorIA() }}</p>
 }
-@if (!soloHoy && analisisIA(); as ia) {
+@if (!soloHoy && iaVisible() && analisisIA(); as ia) {
   <section class="catalog-panel ia-panel">
-    <div class="panel-heading">
-      <div>
-        <h2>Análisis ejecutivo del periodo</h2>
-        <small class="muted">{{ ia.origen === 'ia' ? 'Generado por IA (' + ia.modelo + ')' : 'Resumen automático' }}</small>
+    <header class="ia-cabecera-panel">
+      <div class="ia-titulo-grupo">
+        <span class="ia-estrella" aria-hidden="true">✦</span>
+        <div>
+          <h2>Análisis ejecutivo del periodo</h2>
+          <small class="muted">
+            {{ etiquetaPeriodoAnalisis() ? 'Periodo: ' + etiquetaPeriodoAnalisis() + ' · ' : '' }}
+            {{ ia.origen === 'ia' ? 'Generado por Gemini IA (' + ia.modelo + ')' : 'Resumen automático' }}
+          </small>
+        </div>
       </div>
-      <span class="badge">{{ ia.origen === 'ia' ? 'IA activa' : 'Automático' }}</span>
+      <div class="ia-acciones-cabecera">
+        <span class="ia-badge-estado" [class.activa]="ia.origen === 'ia'">
+          {{ ia.origen === 'ia' ? 'IA activa' : 'Automático' }}
+        </span>
+        <button
+          type="button"
+          class="ia-cerrar"
+          (click)="cerrarAnalisisIA()"
+          aria-label="Cerrar análisis ejecutivo"
+          title="Cerrar análisis"
+        >
+          ×
+        </button>
+      </div>
+    </header>
+    <div class="ia-cuerpo">
+      <p class="ia-resumen-cita">{{ ia.resumenEjecutivo }}</p>
+      <div class="ia-columnas">
+        <div class="ia-columna">
+          <h3 class="ia-col-titulo focos">Focos de atención</h3>
+          <ul class="ia-lista">
+            @for (foco of ia.focosAtencion; track $index) {
+              <li>
+                <span class="ia-vineta foco" aria-hidden="true">{{ $index + 1 }}</span>
+                <span>{{ foco }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+        <div class="ia-columna ia-columna-sep">
+          <h3 class="ia-col-titulo recs">Recomendaciones accionables</h3>
+          <ul class="ia-lista">
+            @for (rec of ia.recomendaciones; track $index) {
+              <li>
+                <span class="ia-vineta rec" aria-hidden="true">→</span>
+                <span>{{ rec }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+      </div>
+      @if (ia.aviso) {
+        <p class="ia-aviso-pie">{{ ia.aviso }}</p>
+      }
     </div>
-    <p>{{ ia.resumenEjecutivo }}</p>
-    <div class="ia-grid">
-      <div>
-        <strong>Focos de atención</strong>
-        <ul>@for (foco of ia.focosAtencion; track $index) { <li>{{ foco }}</li> }</ul>
-      </div>
-      <div>
-        <strong>Recomendaciones</strong>
-        <ul>@for (rec of ia.recomendaciones; track $index) { <li>{{ rec }}</li> }</ul>
-      </div>
-    </div>
-    @if (ia.aviso) {
-      <p class="muted"><small>{{ ia.aviso }}</small></p>
-    }
   </section>
 }
 <section class="catalog-panel">

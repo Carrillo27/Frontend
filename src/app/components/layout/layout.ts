@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Auth } from '../../services/auth';
+import { ReporteIa } from '../../services/reporte-ia';
 import { Ticket } from '../../services/ticket';
 import { mensajeError } from '../../services/api';
 
@@ -13,6 +14,7 @@ export class Layout {
   auth = inject(Auth);
   private router = inject(Router);
   private ticket = inject(Ticket);
+  private reporteIa = inject(ReporteIa);
   menuAbierto = signal(true);
   error = signal('');
   ocupado = signal(false);
@@ -31,6 +33,7 @@ export class Layout {
     try {
       await this.auth.salir();
       this.ticket.limpiar();
+      this.reporteIa.limpiar();
       await this.router.navigateByUrl('/login');
     } catch (e) {
       this.error.set(mensajeError(e));
