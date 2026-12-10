@@ -310,7 +310,7 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
       this.reporteIa.guardar(analisis, clave, etiqueta, usuario, !silencioso || this.iaVisible());
     } catch (e) {
       if (!silencioso) this.errorIA.set(mensajeError(e));
-      if (!this.analisisIA() || this.reporteIa.periodo() !== clave) {
+      if (!this.analisisIA() || this.reporteIa.periodo() !== clave || this.analisisIA()?.origen !== 'ia') {
         this.reporteIa.guardar(
           this.analisisLocalRespaldo('No se pudo conectar con la IA; se muestra el resumen automático.'),
           clave,
@@ -389,7 +389,10 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
       return;
     }
     const clave = `${this.inicio}|${this.fin}`;
-    if (!this.analisisIA() || this.reporteIa.periodo() !== clave) {
+    const tieneAnalisisIaVigente = !!this.analisisIA()
+      && this.reporteIa.periodo() === clave
+      && (!this.real || this.analisisIA()?.origen === 'ia');
+    if (!tieneAnalisisIaVigente) {
       ventana.document.write(
         '<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Generando reporte…</title></head>'
         + '<body style="font-family:Arial,sans-serif;color:#304b43;padding:32px;background:#f7faf8">'
