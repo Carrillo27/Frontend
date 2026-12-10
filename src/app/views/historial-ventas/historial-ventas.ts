@@ -427,11 +427,11 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
 
     const barraRubros = totalRubros > 0
       ? `<div class="barra-apilada"><span style="width:${pctRubro(ingProd)}%;background:#30735f"></span>`
-        + `<span style="width:${pctRubro(ingServ)}%;background:#5c9d89"></span>`
-        + `<span style="width:${pctRubro(ingPc)}%;background:#99c4b6"></span></div>`
+        + `<span style="width:${pctRubro(ingServ)}%;background:#2563eb"></span>`
+        + `<span style="width:${pctRubro(ingPc)}%;background:#0d9488"></span></div>`
       : '<div class="barra-apilada"><span style="width:100%;background:#dce5df"></span></div>';
 
-    const coloresMet = ['#30735f', '#4e8f7b', '#87b8a8', '#c3dcd3'];
+    const coloresMet = ['#15803d', '#2563eb', '#7c3aed', '#0284c7'];
     const barraMetodos = totalMetodos > 0
       ? `<div class="barra-apilada">${metodos.map((m, i) => {
           const w = Math.round((Number(m.total || 0) / totalMetodos) * 1000) / 10;
@@ -440,7 +440,7 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
       : '<div class="barra-apilada"><span style="width:100%;background:#dce5df"></span></div>';
 
     const textoMetodos = metodos.length
-      ? metodos.map((m) => `${escapar(m.metodo)}: ${moneda.format(Number(m.total || 0))} (${m.tickets})`).join(' · ')
+      ? metodos.map((m, i) => `<span class="punto" style="background:${coloresMet[i % coloresMet.length]}"></span>${escapar(m.metodo)}: ${moneda.format(Number(m.total || 0))} (${m.tickets})`).join(' · ')
       : 'Sin cobros registrados';
 
     const productos = this.productosMasVendidos();
@@ -514,33 +514,38 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
       .titulo-header{text-align:center;font-weight:700;font-size:11.5px;color:#304b43}.periodo{text-align:right;font-size:8.5px;line-height:1.35;color:#71847c}
       .meta{display:flex;justify-content:space-between;border-bottom:1px solid #dce5df;padding:5px 0;font-size:8.5px;color:#71847c;margin-bottom:8px}
       .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}
-      .kpi{background:#f7faf8;border:1px solid #dce5df;border-left:3.5px solid #30735f;border-radius:6px;padding:7px 9px}
-      .kpi small{display:block;font-size:7.5px;font-weight:700;text-transform:uppercase;color:#71847c;letter-spacing:.03em}
-      .kpi strong{display:block;font-size:13px;color:#304b43;margin:3px 0 2px}.kpi span{font-size:7.8px;color:#71847c}
+      .kpi{background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #30735f;border-radius:6px;padding:7px 9px}
+      .kpi-verde{border-left-color:#30735f}.kpi-verde strong{color:#30735f}
+      .kpi-azul{border-left-color:#2563eb}.kpi-azul strong{color:#1d4ed8}
+      .kpi-teal{border-left-color:#0d9488}.kpi-teal strong{color:#0f766e}
+      .kpi-indigo{border-left-color:#4f46e5}.kpi-indigo strong{color:#4338ca}
+      .kpi small{display:block;font-size:7.5px;font-weight:700;text-transform:uppercase;color:#64748b;letter-spacing:.03em}
+      .kpi strong{display:block;font-size:13px;margin:3px 0 2px}.kpi span{font-size:7.8px;color:#64748b}
       .barras-dobles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
-      .caja-barra{background:#f7faf8;border:1px solid #dce5df;border-radius:6px;padding:7px 9px}
-      .caja-barra strong{display:block;font-size:8.5px;margin-bottom:5px;color:#304b43}
-      .barra-apilada{display:flex;height:9px;border-radius:5px;overflow:hidden;background:#e7f1eb;margin-bottom:4px}
-      .leyenda{font-size:7.8px;color:#71847c;line-height:1.3}
+      .caja-barra{background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:7px 9px}
+      .caja-barra strong{display:block;font-size:8.5px;margin-bottom:5px;color:#1e293b}
+      .barra-apilada{display:flex;height:9px;border-radius:5px;overflow:hidden;background:#e2e8f0;margin-bottom:4px}
+      .leyenda{font-size:7.8px;color:#475569;line-height:1.35}
+      .punto{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:3px;vertical-align:middle}
       .subtitulo{font-weight:700;font-size:10.5px;color:#304b43;margin:10px 0 5px;border-bottom:1px solid #dce5df;padding-bottom:3px}
       .subtitulo-alerta{color:#991b1b;border-bottom-color:#fecaca}
-      .grafica{border:1px solid #dce5df;border-radius:6px;padding:7px 9px;margin:4px 0 8px;break-inside:avoid}
-      .grafica h2{font-size:10px;margin:0 0 2px;color:#304b43}.grafica p{font-size:8px;margin:0 0 4px;color:#71847c}
-      .grafica-barras{display:block;width:100%;height:auto;max-height:155px}.grafica-barras .eje{stroke:#dce5df;stroke-width:1}
-      .grafica-barras .barra{fill:#30735f}.grafica-barras .barra.sin-datos{fill:#dce5df}
-      .grafica-barras text{font-family:Arial,sans-serif;fill:#304b43;font-size:9.5px}.grafica-barras .valor{font-weight:bold;fill:#30735f}
+      .grafica{background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:7px 9px;margin:4px 0 8px;break-inside:avoid}
+      .grafica h2{font-size:10px;margin:0 0 2px;color:#1e293b}.grafica p{font-size:8px;margin:0 0 4px;color:#64748b}
+      .grafica-barras{display:block;width:100%;height:auto;max-height:155px}.grafica-barras .eje{stroke:#cbd5e1;stroke-width:1;stroke-dasharray:3 3}
+      .grafica-barras .barra.sin-datos{fill:#dce5df}
+      .grafica-barras text{font-family:Arial,sans-serif;fill:#334155;font-size:9.5px}.grafica-barras .valor{font-weight:bold}
       table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8.2px;margin-bottom:8px}
-      th{background:#30735f;color:#fff;font-weight:700;text-align:left;padding:4px 5px;border:1px solid #30735f}
+      th{background:#334155;color:#fff;font-weight:700;text-align:left;padding:4px 5px;border:1px solid #334155}
       .stock-bajo th{background:#991b1b;border-color:#991b1b}.stock-bajo tbody tr{background:#fef2f2}
-      td{padding:3.5px 5px;border-bottom:1px solid #dce5df;vertical-align:top;overflow-wrap:anywhere}
-      tbody tr:nth-child(even){background:#f7faf8}
+      td{padding:3.5px 5px;border-bottom:1px solid #e2e8f0;vertical-align:top;overflow-wrap:anywhere}
+      tbody tr:nth-child(even){background:#f8fafc}
       .monetario,.numerico{text-align:right;white-space:nowrap}.critica{color:#991b1b;font-weight:700}
-      .sin-alertas{background:#f7faf8;border:1px solid #dce5df;border-radius:6px;padding:6px 9px;font-size:8.5px;color:#304b43;margin:6px 0}
-      .ia-caja{background:#f7faf8;border:1px solid #dce5df;border-left:4px solid #30735f;border-radius:6px;padding:9px 11px;margin-top:8px;break-inside:avoid}
-      .ia-cabecera{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #dce5df;padding-bottom:4px;margin-bottom:6px}
-      .ia-cabecera strong{font-size:10px;color:#30735f}.ia-badge{background:#e7f1eb;color:#30735f;padding:2px 7px;border-radius:10px;font-size:7.5px;font-weight:700}
-      .ia-caja h4{margin:6px 0 2px;font-size:8.5px;color:#304b43}.ia-caja p{margin:0 0 4px;line-height:1.35;font-size:8.5px}
-      .ia-caja ul{margin:2px 0 4px 16px;padding:0;font-size:8.3px;line-height:1.35}.ia-aviso{color:#71847c;font-style:italic;font-size:7.5px;margin-top:4px}
+      .sin-alertas{background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:6px 9px;font-size:8.5px;color:#334155;margin:6px 0}
+      .ia-caja{background:#fff;border:1px solid #e2e8f0;border-left:4px solid #30735f;border-radius:6px;padding:9px 11px;margin-top:8px;break-inside:avoid}
+      .ia-cabecera{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:4px;margin-bottom:6px}
+      .ia-cabecera strong{font-size:10px;color:#1e293b}.ia-badge{background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;padding:2px 7px;border-radius:10px;font-size:7.5px;font-weight:700}
+      .ia-caja h4{margin:6px 0 2px;font-size:8.5px;color:#30735f}.ia-caja p{margin:0 0 4px;line-height:1.35;font-size:8.5px;color:#334155}
+      .ia-caja ul{margin:2px 0 4px 16px;padding:0;font-size:8.3px;line-height:1.35;color:#334155}.ia-aviso{color:#64748b;font-style:italic;font-size:7.5px;margin-top:4px}
       .productos th:nth-child(1){width:7%}.productos th:nth-child(2){width:45%}.productos th:nth-child(3){width:14%}.productos th:nth-child(4){width:19%}.productos th:nth-child(5){width:15%}
       .ventas th:nth-child(1){width:11%}.ventas th:nth-child(2){width:8%}.ventas th:nth-child(3){width:10%}.ventas th:nth-child(4){width:26%}.ventas th:nth-child(5){width:13%}.ventas th:nth-child(6){width:17%}.ventas th:nth-child(7){width:15%}
       .total-general{display:flex;justify-content:space-between;align-items:center;border-top:2px solid #30735f;border-bottom:2px solid #30735f;margin-top:10px;padding:6px 0;font-size:10.5px;font-weight:700}
@@ -549,13 +554,13 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
       <section class="hoja">
         ${encabezadoHtml('Reporte Ejecutivo de Ventas e Insights')}
         <div class="kpis">
-          <div class="kpi"><small>Ingreso total</small><strong>${moneda.format(ingresoTotal)}</strong><span>${this.cobradas} ventas cobradas</span></div>
-          <div class="kpi"><small>Ticket promedio</small><strong>${moneda.format(this.promedio)}</strong><span>${escapar(rangoTickets)}</span></div>
-          <div class="kpi"><small>Utilidad bruta (productos)</small><strong>${moneda.format(this.utilidad)}</strong><span>Margen aprox. ${margenProd}</span></div>
-          <div class="kpi"><small>Método principal</small><strong>${escapar(metodoLider?.metodo ?? 'Sin datos')}</strong><span>${pctMetodoLider} del ingreso</span></div>
+          <div class="kpi kpi-verde"><small>Ingreso total</small><strong>${moneda.format(ingresoTotal)}</strong><span>${this.cobradas} ventas cobradas</span></div>
+          <div class="kpi kpi-azul"><small>Ticket promedio</small><strong>${moneda.format(this.promedio)}</strong><span>${escapar(rangoTickets)}</span></div>
+          <div class="kpi kpi-teal"><small>Utilidad bruta (productos)</small><strong>${moneda.format(this.utilidad)}</strong><span>Margen aprox. ${margenProd}</span></div>
+          <div class="kpi kpi-indigo"><small>Método principal</small><strong>${escapar(metodoLider?.metodo ?? 'Sin datos')}</strong><span>${pctMetodoLider} del ingreso</span></div>
         </div>
         <div class="barras-dobles">
-          <div class="caja-barra"><strong>Ingresos por rubro</strong>${barraRubros}<div class="leyenda">Productos: ${moneda.format(ingProd)} (${pctRubro(ingProd)}%) · Servicios: ${moneda.format(ingServ)} (${pctRubro(ingServ)}%) · Cómputo: ${moneda.format(ingPc)} (${pctRubro(ingPc)}%)</div></div>
+          <div class="caja-barra"><strong>Ingresos por rubro</strong>${barraRubros}<div class="leyenda"><span class="punto" style="background:#30735f"></span>Productos: ${moneda.format(ingProd)} (${pctRubro(ingProd)}%) · <span class="punto" style="background:#2563eb"></span>Servicios: ${moneda.format(ingServ)} (${pctRubro(ingServ)}%) · <span class="punto" style="background:#0d9488"></span>Cómputo: ${moneda.format(ingPc)} (${pctRubro(ingPc)}%)</div></div>
           <div class="caja-barra"><strong>Distribución por método de pago</strong>${barraMetodos}<div class="leyenda">${textoMetodos}</div></div>
         </div>
         <section class="grafica"><h2>Top 10 productos y servicios más vendidos</h2><p>Unidades acumuladas en el periodo seleccionado.</p>${graficaProductos}</section>
@@ -639,6 +644,10 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
         return `<line class="eje" x1="${margenIzquierdo}" y1="${y}" x2="${ancho - margenDerecho}" y2="${y}" />`;
       })
       .join('');
+    const colores = [
+      '#30735f', '#2563eb', '#0d9488', '#4f46e5', '#0284c7',
+      '#7c3aed', '#059669', '#e11d48', '#334155', '#0891b2',
+    ];
     const barras = productos
       .map((producto, indice) => {
         const altoBarra = producto.cantidad ? Math.max(4, (producto.cantidad / maximo) * altoGrafica) : 3;
@@ -646,7 +655,10 @@ export class HistorialVentasDiseno implements OnInit, OnDestroy {
         const y = margenSuperior + altoGrafica - altoBarra;
         const etiqueta = escapar(producto.nombre.length > 20 ? producto.nombre.slice(0, 19) + '…' : producto.nombre);
         const valor = producto.cantidad || '—';
-        return `<g><title>${escapar(producto.nombre)}: ${valor}</title><rect class="barra${producto.cantidad ? '' : ' sin-datos'}" x="${x}" y="${y}" width="${anchoBarra}" height="${altoBarra}" rx="5" /><text class="valor" x="${x + anchoBarra / 2}" y="${y - 7}" text-anchor="middle">${valor}</text><text x="${x + anchoBarra / 2}" y="${alto - 29}" text-anchor="middle" transform="rotate(-25 ${x + anchoBarra / 2} ${alto - 29})">${etiqueta}</text></g>`;
+        const color = colores[indice % colores.length];
+        const fillBarra = producto.cantidad ? ` style="fill:${color}"` : '';
+        const fillValor = producto.cantidad ? ` style="fill:${color}"` : ' style="fill:#64748b"';
+        return `<g><title>${escapar(producto.nombre)}: ${valor}</title><rect class="barra${producto.cantidad ? '' : ' sin-datos'}"${fillBarra} x="${x}" y="${y}" width="${anchoBarra}" height="${altoBarra}" rx="5" /><text class="valor"${fillValor} x="${x + anchoBarra / 2}" y="${y - 7}" text-anchor="middle">${valor}</text><text x="${x + anchoBarra / 2}" y="${alto - 29}" text-anchor="middle" transform="rotate(-25 ${x + anchoBarra / 2} ${alto - 29})">${etiqueta}</text></g>`;
       })
       .join('');
     return `<svg class="grafica-barras" viewBox="0 0 ${ancho} ${alto}" role="img" aria-label="Gráfica de barras de los diez productos más vendidos">${lineas}${barras}</svg>`;
