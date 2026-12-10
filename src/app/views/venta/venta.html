@@ -1,14 +1,4 @@
 <div class="venta-pagina">
-<div class="titulo-fila caja-encabezado">
-  <div>
-    <h1>Renta de cómputo y caja</h1>
-    <p class="subtitulo-pagina">Elige un equipo, agrega servicios y cobra en un solo ticket</p>
-  </div>
-  <div class="metadatos-caja" aria-label="Información de la caja">
-    <span>{{ fechaActual }}</span>
-    <span>Importes en MXN</span>
-  </div>
-</div>
 @if (error()) {
   <p class="error" role="alert">{{ error() }}</p>
 }
@@ -21,12 +11,14 @@
 }
 <div class="distribucion-caja">
   <aside class="panel panel-equipo">
-    <h2>Equipo</h2>
-    <p class="descripcion-panel">{{ equiposPorEstado('Disponible') }} disponibles · {{ equiposPorEstado('En uso') }} en uso · {{ equiposPorEstado('Sin servicio') }} sin servicio</p>
+    <div class="equipo-cabecera">
+      <h2>Equipo</h2>
+      <span class="disponibles-pill">{{ equiposPorEstado('Disponible') }} {{ equiposPorEstado('Disponible') === 1 ? 'disponible' : 'disponibles' }}</span>
+    </div>
     <div class="leyenda-equipos" aria-label="Estados de equipos">
-      <span><i class="punto-estado libre"></i>Libre</span>
-      <span><i class="punto-estado en-uso"></i>En uso</span>
-      <span><i class="punto-estado sin-servicio"></i>Sin servicio</span>
+      <span><i class="punto-estado libre"></i>Libre ({{ equiposPorEstado('Disponible') }})</span>
+      <span><i class="punto-estado en-uso"></i>En uso ({{ equiposPorEstado('En uso') }})</span>
+      <span><i class="punto-estado sin-servicio"></i>Sin servicio ({{ equiposPorEstado('Sin servicio') }})</span>
     </div>
     <div class="equipos-grid">
       @for (e of equipos(); track e.idEquipo) {
@@ -42,19 +34,37 @@
           (click)="seleccionarEquipo(e)"
           [attr.aria-label]="(e.estadoActual === 'En uso' ? 'Administrar ' : 'Ocupar ') + 'PC ' + e.numeroEquipo"
         >
-          <span class="equipo-nombre"><span><i class="monitor" aria-hidden="true"></i>PC {{ e.numeroEquipo.toString().padStart(2, '0') }}</span>@if (e.estadoActual === 'En uso') {<b class="equipo-cronometro" title="Tiempo restante">{{ tiempoRestanteCorto(e) }}</b>}</span>
-          <span class="equipo-estado-fila">
-            <span>{{ e.estadoActual === 'En uso' ? 'En uso' : e.estadoActual === 'Sin servicio' ? 'Sin servicio' : 'Disponible' }}</span>
+          <span class="equipo-icono" aria-hidden="true"><i class="monitor"></i></span>
+          <span class="equipo-info">
+            <strong class="equipo-titulo">
+              <span>PC {{ e.numeroEquipo.toString().padStart(2, '0') }}</span>
+              @if (e.estadoActual === 'En uso') {
+                <b class="equipo-cronometro" title="Tiempo restante">{{ tiempoRestanteCorto(e) }}</b>
+              }
+            </strong>
+            <small class="equipo-subtitulo">
+              @if (e.estadoActual === 'En uso') {
+                En uso · administrar
+              } @else if (e.estadoActual === 'Sin servicio') {
+                Fuera de línea
+              } @else if (e.idRentaPendiente) {
+                Sin cobrar · {{ e.montoPendiente | currency: 'MXN' : 'symbol-narrow' }}
+              } @else {
+                Pulsa para ocupar
+              }
+            </small>
+          </span>
+          <span class="equipo-estado-badge">
             @if (e.estadoActual === 'En uso') {
               <em class="estado-pago" [class.pagada]="e.pagada" [class.pendiente]="!e.pagada">{{ e.pagada ? 'Pagada' : 'Pago pendiente' }}</em>
-            } @else if (e.estadoActual === 'Disponible' && e.idRentaPendiente) {
-              <em class="estado-pago falta-pago">Falta pago · {{ e.montoPendiente | currency: 'MXN' : 'symbol-narrow' }}</em>
+            } @else if (e.estadoActual === 'Sin servicio') {
+              <em class="estado-pago sin-servicio">Sin servicio</em>
+            } @else if (e.idRentaPendiente) {
+              <em class="estado-pago falta-pago">Falta pago</em>
+            } @else {
+              <em class="estado-pago libre">Disponible</em>
             }
           </span>
-          <small>{{ e.estadoActual === 'En uso' ? 'Tiempo activo' : e.estadoActual === 'Sin servicio' ? 'Fuera de línea' : e.idRentaPendiente ? 'Sesión terminada sin cobrar' : 'Sin sesión · pulsa para ocupar' }}</small>
-          @if (equipoSeleccionado() === e.numeroEquipo && e.estadoActual !== 'Sin servicio') {
-            <small>Ocupar / administrar</small>
-          }
         </button>
       }
     </div>
@@ -194,12 +204,16 @@
   <aside class="columna-derecha">
     <section class="panel panel-servicios">
       <h2>Servicios</h2>
-      <p class="descripcion-panel">Pulsa para agregar al ticket</p>
       @for (servicio of serviciosParaVenta(); track servicio.idServicio) {
         <button class="servicio" type="button" (click)="agregarServicioAlTicket(servicio)" [disabled]="ocupado()">
-          <strong>{{ servicio.tipoServicio }} <small [class.color]="servicio.color === 'Color'">{{ servicio.color || 'Servicio' }}</small></strong>
-          <span>{{ servicio.tamano || 'Servicio' }}{{ servicio.dobleCara ? ' · Doble cara' : '' }}</span>
-          <b>{{ servicio.precioVigente | currency: 'MXN' : 'symbol-narrow' }}</b>
+          <div class="servicio-detalles">
+            <strong>{{ servicio.tipoServicio }}</strong>
+            <span>{{ servicio.tamano || 'Servicio' }} · {{ servicio.color || 'General' }}{{ servicio.dobleCara ? ' · Doble cara' : '' }}</span>
+          </div>
+          <div class="servicio-accion">
+            <b>{{ servicio.precioVigente | currency: 'MXN' : 'symbol-narrow' }}</b>
+            <span class="chip-agregar">+ Agregar</span>
+          </div>
         </button>
       }
       @if (!serviciosParaVenta().length) {

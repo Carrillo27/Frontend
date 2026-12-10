@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, input, signal, viewChild } from '@angular/core';
+import { CurrencyPipe } from '@angular/common';
 import { VALIDACION_FORMULARIOS, ValidarFormulario } from '../formularios/validacion-campo';
 import { IMPORTE_MAXIMO, ReglasCampo, validarValor } from '../formularios/reglas-campo';
 import { FormsModule } from '@angular/forms';
@@ -9,7 +10,7 @@ import { Campo, Catalogo, Conexion, Registro } from './catalogo';
 let siguienteFormulario = 0;
 @Component({
   selector: 'app-catalogo-diseno',
-  imports: [FormsModule, Modal, ...VALIDACION_FORMULARIOS],
+  imports: [FormsModule, Modal, CurrencyPipe, ...VALIDACION_FORMULARIOS],
   templateUrl: './catalogo-diseno.html',
   styleUrl: '../../styles/estilos-revision.css',
 })
@@ -34,6 +35,11 @@ export class CatalogoDiseno implements OnInit {
   pagina = signal(1);
   readonly opcionesPagina = [10, 25, 50, 100];
   tamanioPagina = signal(10);
+
+  comoNumero(valor: string | undefined): number {
+    const n = Number(valor);
+    return Number.isFinite(n) ? n : 0;
+  }
   draft: Record<string, string> = {};
   editing: Registro | null = null;
   formulario = viewChild(ValidarFormulario);

@@ -3,16 +3,16 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: #f4f6f2;
+  background: linear-gradient(155deg, #dcebe2 0%, #e7f1eb 52%, #edf5f0 100%);
 }
 .acceso-card {
   position: relative;
-  width: min(340px, 100%);
+  width: min(350px, 100%);
   padding: 28px;
-  border-radius: 20px;
-  border: 1px solid #e8ede8;
+  border-radius: 16px;
+  border: 1px solid #d8e4dd;
   background: white;
-  box-shadow: 0 14px 30px #29483c05;
+  box-shadow: 0 12px 32px rgb(24 56 44 / 8%);
 }
 .acceso-card.recuperacion {
   width: min(380px, 100%);
@@ -47,12 +47,13 @@ label {
 }
 input {
   width: 100%;
-  padding: 12px;
+  min-height: 38px;
+  padding: 8px 12px;
   border: 1px solid var(--borde);
-  border-radius: 7px;
+  border-radius: 9px;
   background: var(--suave);
   color: var(--texto);
-  font-size: 12px;
+  font-size: 13px;
   min-width: 0;
 }
 .password {

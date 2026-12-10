@@ -5,41 +5,41 @@
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
-  margin: 16px 0 28px;
+  margin: 0 0 18px;
 }
 .tabs a {
   background: white;
   border: 1px solid var(--borde);
-  padding: 11px 14px;
+  padding: 9px 15px;
   text-decoration: none;
-  border-radius: 7px;
-  font-size: 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--texto);
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+.tabs a:hover {
+  background: #f4f9f6;
 }
 .active {
-  color: var(--verde);
-  font-weight: bold;
-  box-shadow: inset 0 -2px var(--verde);
-}
-.page-title {
-  margin: 26px 0 32px;
-}
-.page-title p {
-  color: var(--muted);
-  margin: 10px 0;
-  font-size: 13px;
+  background: var(--verde) !important;
+  border-color: var(--verde) !important;
+  color: white !important;
+  box-shadow: 0 2px 8px rgb(48 115 95 / 22%);
 }
 .catalog-panel {
   background: white;
-  border: 1px solid #e6ece7;
-  border-radius: 20px;
-  padding: 24px;
+  border: 1px solid #d8e4dd;
+  border-radius: 16px;
+  padding: 20px 22px;
   min-width: 0;
+  box-shadow: 0 4px 16px rgb(24 56 44 / 5%);
 }
 .panel-heading {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 24px;
+  margin-bottom: 18px;
   gap: 16px;
 }
 h2 {
@@ -49,35 +49,11 @@ small {
   color: var(--muted);
   font-size: 12px;
 }
-.add {
-  width: auto;
-  min-width: 112px;
-  min-height: 42px;
-  padding: 0 18px;
-  background: var(--verde);
-  border: 0;
-  border-radius: 8px;
-  color: white;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.catalog-panel .search > .boton {
-  min-height: 42px;
-  min-width: 112px;
-  font-size: 13px;
-  font-weight: 600;
-}
-.registro-count {
-  display: inline-block;
-  margin-top: 5px;
-  color: #b33d35;
-  font-weight: 600;
-}
 .search {
   display: flex;
   gap: 10px;
   margin-bottom: 18px;
+  align-items: center;
 }
 .search input {
   flex: 1;
@@ -88,10 +64,11 @@ small {
 .field input,
 .field select,
 .field textarea {
-  padding: 12px;
+  min-height: 38px;
+  padding: 8px 12px;
   background: #f7faf8;
   border: 1px solid var(--borde);
-  border-radius: 7px;
+  border-radius: 9px;
   color: var(--texto);
   font: inherit;
 }
@@ -103,8 +80,9 @@ small {
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: 12.5px;
   text-align: left;
+  font-variant-numeric: tabular-nums;
 }
 th {
   background: #edf4ef;
@@ -153,44 +131,32 @@ td {
   min-width: 62px;
   padding: 6px 8px;
   border: 1px solid var(--borde);
-  border-radius: 6px;
+  border-radius: 8px;
   background: white;
   color: var(--texto);
   font: inherit;
 }
-.boton-pagina {
-  border: 1px solid var(--borde);
-  border-radius: 7px;
-  padding: 8px 12px;
-  background: white;
-  color: var(--verde);
-  cursor: pointer;
-}
-.boton-pagina:hover:not(:disabled) {
-  background: #edf4ef;
-}
-.boton-pagina:disabled {
-  color: #91a099;
-  cursor: not-allowed;
-}
-.tip {
-  background: #edf4ef;
-  border-radius: 8px;
-  padding: 22px;
-  margin-top: 26px;
-  font-size: 12px;
-  line-height: 1.7;
-}
 .icon-button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
+  min-height: 30px;
   border: 1px solid var(--borde);
-  border-radius: 6px;
+  border-radius: 999px;
   background: white;
   color: var(--verde);
-  padding: 8px;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
   cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+.icon-button:hover {
+  background: #f3f8f5;
+  border-color: #b9cdc1;
 }
 .dual {
   display: grid;
@@ -281,20 +247,9 @@ td {
 .filters {
   display: flex;
   align-items: end;
-  gap: 16px;
-  margin-bottom: 22px;
-  flex-wrap: wrap;
-}
-.historial-encabezado {
+  gap: 12px;
   margin-bottom: 18px;
-}
-.historial-encabezado h2 {
-  margin: 0;
-}
-.historial-encabezado p {
-  color: var(--muted);
-  margin: 7px 0 0;
-  font-size: 13px;
+  flex-wrap: wrap;
 }
 .filtros-rapidos {
   flex: 1 1 100%;
@@ -311,13 +266,14 @@ td {
 }
 .boton-rapido {
   border: 1px solid var(--borde);
-  border-radius: 7px;
-  padding: 8px 11px;
+  border-radius: 999px;
+  padding: 7px 13px;
   background: white;
   color: var(--verde);
   cursor: pointer;
   font: inherit;
   font-size: 12px;
+  font-weight: 600;
 }
 .boton-rapido:hover,
 .boton-rapido.seleccionado {

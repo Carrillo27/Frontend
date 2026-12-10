@@ -1,11 +1,13 @@
 <section class="catalog-panel">
   <div class="panel-heading">
-    <div>
+    <div class="panel-titulo-grupo">
       <h2>{{ config().panel }}</h2>
-      <small class="registro-count">{{ rows().length }} registros</small>
+      <span class="registro-badge">{{ rows().length }} {{ rows().length === 1 ? 'registro' : 'registros' }}</span>
     </div>
     @if (puedeCrear()) {
-      <button class="add boton" (click)="open(editor)" [attr.aria-label]="config().modal">Agregar</button>
+      <button class="add boton" (click)="open(editor)" [attr.aria-label]="config().modal">
+        + {{ config().panel === 'Productos registrados' ? 'Agregar producto' : 'Agregar' }}
+      </button>
     }
   </div>
   <div class="search">
@@ -23,7 +25,7 @@
         }
       </select>
     }
-    <button class="boton" type="button" (click)="pagina.set(1)">Buscar</button>
+    <button class="boton boton-contorno" type="button" (click)="pagina.set(1)">Buscar</button>
   </div>
   @if (error()) {
     <p role="alert" class="error">{{ error() }}</p>
@@ -33,7 +35,7 @@
       <thead>
         <tr>
           @for (f of columns(); track f.key) {
-            <th>{{ f.label }}</th>
+            <th [class.columna-monetaria]="f.key === 'compra' || f.key === 'venta' || f.key === 'precio' || f.key === 'stock' || f.key === 'minimo'">{{ f.label }}</th>
           }
           <th>Acciones</th>
         </tr>
@@ -42,7 +44,10 @@
         @for (row of visible(); track row.id) {
           <tr>
             @for (f of columns(); track f.key) {
-              <td (dblclick)="f.key === 'precio' ? open(editor, row) : null">
+              <td
+                [class.columna-monetaria]="f.key === 'compra' || f.key === 'venta' || f.key === 'precio' || f.key === 'stock' || f.key === 'minimo'"
+                (dblclick)="f.key === 'precio' ? open(editor, row) : null"
+              >
                 @if (f.key === 'estado') {
                   <button
                     class="switch"
@@ -54,6 +59,8 @@
                   >
                     <span></span>
                   </button>
+                } @else if (f.key === 'compra' || f.key === 'venta' || f.key === 'precio') {
+                  {{ comoNumero(row.fila[f.key]) | currency: 'MXN' : 'symbol-narrow' }}
                 } @else {
                   {{ row.fila[f.key] }}
                 }
@@ -109,7 +116,6 @@
       </nav>
     }
   </div>
-  <aside class="tip">{{ config().note }}</aside>
   @if (message()) {
     <p role="status" class="local-message">{{ message() }}</p>
   }

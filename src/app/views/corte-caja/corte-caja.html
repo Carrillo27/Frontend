@@ -1,13 +1,17 @@
 <div class="contexto-corte">
-  <div>
-    <h1>Corte de caja</h1>
-    <div class="estados-caja" aria-label="Estado actual de la caja">
-      <span class="estado-pill">{{ caja()?.abierta ? 'Caja abierta' : 'Caja cerrada' }}</span>
-      <span class="estado-pill estado-pill-suave">{{ caja()?.idTurno ? 'Turno ' + caja()?.idTurno : 'Sin turno' }}</span>
-    </div>
+  <div class="estados-caja" aria-label="Estado actual de la caja">
+    <span class="estado-pill">{{ caja()?.abierta ? 'Caja abierta' : 'Caja cerrada' }}</span>
+    <span class="estado-pill estado-pill-suave">{{ caja()?.idTurno ? 'Turno ' + caja()?.idTurno : 'Sin turno' }}</span>
   </div>
-  <button class="boton boton-contorno" (click)="actualizar()" [disabled]="cargando() || ocupado()">
-    Actualizar
+  <button
+    type="button"
+    class="boton boton-contorno boton-icono"
+    (click)="actualizar()"
+    [disabled]="cargando() || ocupado()"
+    title="Actualizar"
+    aria-label="Actualizar"
+  >
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
   </button>
 </div>
 @if (error()) {
@@ -23,10 +27,7 @@
 }
 <section class="panel operaciones-panel">
   <div class="operaciones-encabezado">
-    <div>
-      <h2>Operaciones del turno</h2>
-      <p class="muted">Administra el efectivo de la caja actual.</p>
-    </div>
+    <h2>Operaciones del turno</h2>
   </div>
   <div class="operaciones-barra">
     <div class="operaciones-flujo">
@@ -63,11 +64,8 @@
 </section>
 <section class="historial-cierres panel">
   <div class="historial-cierres-encabezado">
-    <div>
-      <h2>Historial de cierres de caja</h2>
-      <p class="muted">Consulta los cortes realizados en esta sucursal.</p>
-    </div>
-    <span class="contador-cierres">{{ historialCierres().length }} cierres</span>
+    <h2>Historial de cierres de caja</h2>
+    <span class="registro-badge">{{ historialCierres().length }} {{ historialCierres().length === 1 ? 'cierre' : 'cierres' }}</span>
   </div>
   <div class="tabla-cierres-wrap">
     <table class="tabla-cierres">

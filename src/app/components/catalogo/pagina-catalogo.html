@@ -1,8 +1,4 @@
-<section aria-labelledby="titulo-catalogo">
-  <div class="page-title">
-    <h1 id="titulo-catalogo">{{ config.title }}</h1>
-    <p>{{ config.subtitle }}</p>
-  </div>
+<section>
   <div [class.dual]="mostrarSecundario()">
     <app-catalogo-diseno [config]="config" />
     @if (mostrarSecundario() && secundario; as catalogoSecundario) {
