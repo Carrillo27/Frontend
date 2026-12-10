@@ -35,7 +35,8 @@
   min-height: 44px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: space-between;
+  gap: 10px;
   padding: 7px 12px;
   border-bottom: 1px solid #e9efeb;
 }
@@ -53,13 +54,16 @@
   color: var(--verde, #307663);
   background: white;
   cursor: pointer;
-  font-size: 10px;
 }
 
-.icono-ocultar {
-  width: 15px;
-  height: 15px;
-  object-fit: contain;
+.icono-flecha {
+  width: 16px;
+  height: 16px;
+  transition: transform 180ms ease;
+}
+
+.icono-flecha.invertida {
+  transform: rotate(180deg);
 }
 
 .minimizar-menu:hover {
@@ -67,9 +71,10 @@
 }
 
 .titulo-menu {
-  color: var(--muted, #71847b);
-  font-size: 10px;
-  letter-spacing: 0.04em;
+  color: var(--texto, #29443c);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
 }
 
 .datos-usuario {
@@ -136,6 +141,7 @@ small {
 
 .app-shell.menu-colapsado .menu-cabecera {
   flex-direction: column;
+  justify-content: center;
   gap: 8px;
   padding: 10px 5px;
 }
@@ -363,9 +369,9 @@ small {
     height: 22px;
   }
 
-  .app-shell.menu-colapsado .icono-ocultar {
-    width: 12px;
-    height: 12px;
+  .app-shell.menu-colapsado .icono-flecha {
+    width: 14px;
+    height: 14px;
   }
 
   .fondo-menu {
